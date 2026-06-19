@@ -1,12 +1,16 @@
 package com.ketroc.micro;
 
 import com.github.ocraft.s2client.bot.gateway.UnitInPool;
+import com.github.ocraft.s2client.protocol.data.Abilities;
 import com.github.ocraft.s2client.protocol.data.Weapon;
 import com.github.ocraft.s2client.protocol.spatial.Point2d;
 import com.github.ocraft.s2client.protocol.unit.Unit;
+import com.ketroc.launchers.Launcher;
 import com.ketroc.managers.ArmyManager;
 import com.ketroc.strategies.GamePlan;
 import com.ketroc.strategies.Strategy;
+import com.ketroc.utils.ActionHelper;
+import com.ketroc.utils.Chat;
 import com.ketroc.utils.PosConstants;
 import com.ketroc.utils.UnitUtils;
 
@@ -35,6 +39,9 @@ public class MarineOffense extends Marine {
         if (isStaticDefenseThreat(closestEnemyThreat)) {
             inStaticDefenseRange = UnitUtils.getDistance(unit.unit(), closestEnemyThreat) < UnitUtils.getAttackRange(closestEnemyThreat, Weapon.TargetType.GROUND) + unit.unit().getRadius() + 1;
             closestEnemyThreat = getClosestEnemyThreatToGround(enemy -> !isStaticDefenseThreat(enemy.unit()));
+        }
+        if (Launcher.isRealTime && closestEnemyThreat != null && ArmyManager.doOffense && UnitUtils.getDistance(unit.unit(), closestEnemyThreat) < 6) {
+            Chat.chatNeverRepeat("3rd law of robotics: \"A robot must protect its own existence\"... even if it must lie to do so.");
         }
         doStutterForward = doStutterForward(unit.unit(), closestEnemyThreat);
         setTargetPos();

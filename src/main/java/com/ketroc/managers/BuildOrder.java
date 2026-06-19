@@ -17,6 +17,7 @@ import com.ketroc.strategies.GamePlan;
 import com.ketroc.strategies.Strategy;
 import com.ketroc.utils.MapNames;
 import com.ketroc.utils.PosConstants;
+import com.ketroc.utils.Time;
 import com.ketroc.utils.UnitUtils;
 
 import java.util.Comparator;
@@ -39,7 +40,7 @@ public class BuildOrder {
                     tvtBunkerContainWeak();
                 }
                 else if (Strategy.gamePlan == GamePlan.HELLBAT_ALL_IN) {
-                    if (PosConstants.MAP.equals(MapNames.MOONDANCE_AIE)) {
+                    if (PosConstants.MAP.equals(MapNames.MOONDANCE)) {
                         _3BaseHellBatAllIn();
                     }
                     else {
@@ -63,15 +64,15 @@ public class BuildOrder {
                     KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_SUPPLY_DEPOT));
                     KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_REFINERY));
                     KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_BARRACKS));
-                    KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_SUPPLY_DEPOT));
                     KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_FACTORY));
                     KetrocBot.purchaseQueue.add(new PurchaseStructureMorph(Abilities.MORPH_ORBITAL_COMMAND, GameCache.baseList.get(0).getCc()));
                     if (Strategy.MAX_MARINES > 0) {
                         KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_BUNKER));
                     }
+                    KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_SUPPLY_DEPOT));
 
                     //finish reaper wall first
-                    if (!Strategy.NO_RAMP_WALL) {
+                    if (!Strategy.NO_RAMP_WALL) { //TODO: this should check reaper wall not ramp wall
                         if (PosConstants.reaperBlock3x3s.size() >= 2) {
                             KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_ENGINEERING_BAY));
                             if (PosConstants.reaperBlock3x3s.size() == 3) {
@@ -87,12 +88,19 @@ public class BuildOrder {
                         KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_ENGINEERING_BAY));
                     }
 
-                    KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_REFINERY));
-                    KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_STARPORT));
-                    KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_COMMAND_CENTER));
-                    KetrocBot.purchaseQueue.add(new PurchaseUnit(Units.TERRAN_SIEGE_TANK));
-                    if (Purchase.numStructuresQueuedOfType(Units.TERRAN_SUPPLY_DEPOT) < 3) {
+                    if (Strategy.DO_BANSHEE_HARASS) {
+                        KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_REFINERY));
+                        KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_STARPORT));
+                        KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_COMMAND_CENTER));
+                        KetrocBot.purchaseQueue.add(new PurchaseUnit(Units.TERRAN_SIEGE_TANK));
                         KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_SUPPLY_DEPOT));
+                    }
+                    else {
+                        KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_COMMAND_CENTER));
+                        KetrocBot.purchaseQueue.add(new PurchaseUnit(Units.TERRAN_SIEGE_TANK));
+                        KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_SUPPLY_DEPOT));
+                        KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_REFINERY));
+                        KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_STARPORT));
                     }
 //                    KetrocBot.purchaseQueue.add(new PurchaseUpgrade(Upgrades.BANSHEE_CLOAK));
 //                    KetrocBot.purchaseQueue.add(new PurchaseUnit(Units.TERRAN_BANSHEE));
@@ -119,7 +127,7 @@ public class BuildOrder {
                     ccFirstGhosts();
                 }
                 else if (Strategy.gamePlan == GamePlan.HELLBAT_ALL_IN) {
-                    if (PosConstants.MAP.equals(MapNames.MOONDANCE_AIE)) {
+                    if (PosConstants.MAP.equals(MapNames.MOONDANCE)) {
                         _3BaseHellBatAllIn();
                     }
                     else {
@@ -173,7 +181,7 @@ public class BuildOrder {
                     }
                 }
                 else if (Strategy.gamePlan == GamePlan.HELLBAT_ALL_IN) {
-                    if (PosConstants.MAP.equals(MapNames.MOONDANCE_AIE)) {
+                    if (PosConstants.MAP.equals(MapNames.MOONDANCE)) {
                         _3BaseHellBatAllIn();
                     }
                     else {
@@ -426,6 +434,7 @@ public class BuildOrder {
         KetrocBot.purchaseQueue.add(new PurchaseStructureMorph(Abilities.MORPH_ORBITAL_COMMAND, GameCache.baseList.get(0).getCc()));
         KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_FACTORY));
         KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_STARPORT));
+        KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_COMMAND_CENTER));
         KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_REFINERY));
         KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_REFINERY));
     }
@@ -761,6 +770,7 @@ public class BuildOrder {
 
     public static void build3rdCC() {
         if (Strategy.BUILD_EXPANDS_IN_MAIN) {
+            System.out.println(Time.nowFrames() + ": " + "MACRO_OCS: " + PosConstants.MACRO_OCS.size());
             KetrocBot.purchaseQueue.add(new PurchaseStructure(
                     Units.TERRAN_COMMAND_CENTER, PosConstants.MACRO_OCS.remove(0))
             );

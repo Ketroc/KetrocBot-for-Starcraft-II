@@ -57,7 +57,7 @@ public class Marine extends BasicUnitMicro {
     }
 
     public static void setTargetPos(Point2d newTargetPos) {
-        List<Marine> marineList = UnitMicroList.getUnitSubList(Marine.class);
+        List<Marine> marineList = UnitMicroList.getUnitListBySubClass(Marine.class);
         //for null position do nothing, or seek for hidden structures if finishHim == true
         if (newTargetPos == null) {
             if (PosConstants.nextEnemyBase == null) {
@@ -73,7 +73,7 @@ public class Marine extends BasicUnitMicro {
     }
 
     public static void assignRandomTargets() {
-        List<Marine> marineList = UnitMicroList.getUnitSubList(Marine.class);
+        List<Marine> marineList = UnitMicroList.getUnitListBySubClass(Marine.class);
         for (Marine marine : marineList) {
             if (UnitUtils.getDistance(marine.unit.unit(), marine.targetPos) < 2.5) {
                 Point2d randomPathablePosition = null;

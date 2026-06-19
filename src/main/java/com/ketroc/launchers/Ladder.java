@@ -1,6 +1,7 @@
 package com.ketroc.launchers;
 
 import com.github.ocraft.s2client.bot.S2Coordinator;
+import com.github.ocraft.s2client.protocol.Defaults;
 import com.github.ocraft.s2client.protocol.game.Race;
 import com.ketroc.bots.Bot;
 import com.ketroc.bots.KetrocBot;
@@ -27,6 +28,11 @@ public class Ladder {
                 .setTimeoutMS(300000) //5min
                 .setRawAffectsSelection(true)
                 .loadLadderSettings(args)
+                .setFeatureLayers(Defaults.defaultSpatialSetup())
+                .setMultithreaded(true)
+                .setNeedsSupportDir(true)
+                .setShowCloaked(true)
+                .setShowBurrowed(true)
                 .setStepSize(2)
                 .setParticipants(S2Coordinator.createParticipant(Race.TERRAN, bot))
                 .connectToLadder()

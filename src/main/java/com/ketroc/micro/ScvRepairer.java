@@ -39,7 +39,7 @@ public class ScvRepairer extends Scv {
     }
 
     public static int getPendingRepairCost() {
-        return UnitMicroList.getUnitSubList(ScvRepairer.class).stream()
+        return UnitMicroList.getUnitListBySubClass(ScvRepairer.class).stream()
                 .mapToInt(scv -> (int)Math.ceil(UnitUtils.getHealthPercentage(scv.repairTarget.unit()) * 11.25))
                 .sum();
     }

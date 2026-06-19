@@ -27,7 +27,6 @@ import com.ketroc.utils.*;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 public class BunkerContain {
@@ -215,6 +214,7 @@ public class BunkerContain {
         }
         else if (bunker.unit().getCargoSpaceTaken().orElse(0) > 0) {
             bunkerTargetting();
+            //bunkerUnloading();
         }
     }
 
@@ -260,11 +260,6 @@ public class BunkerContain {
     }
 
     private static void bunkerTargetting() {
-        //do nothing if bunker is empty
-        if (bunker.unit().getCargoSpaceTaken().orElse(0) == 0) {
-            return;
-        }
-
         List<UnitInPool> enemiesInRange = Bot.OBS.getUnits(Alliance.ENEMY, enemy ->
                 !UnitUtils.IGNORED_TARGETS.contains(enemy.unit().getType()) &&
                 UnitUtils.getDistance(enemy.unit(), bunker.unit()) < BUNKER_RANGE);
@@ -272,6 +267,30 @@ public class BunkerContain {
         if (target != null) {
             ActionHelper.unitCommand(bunker.unit(), Abilities.ATTACK, target.unit(), false);
         }
+    }
+
+    private static void bunkerUnloading() {
+        if (doUnloadMarine()) {
+            Point2d unloadPos = calculateUnloadPos();
+            bunker.unit().getPassengers().forEach(marine -> {
+                if (marine.getHealth() > 10f) { //TODO: better calc
+                    ActionHelper.unitCommand(bunker.unit(), Abilities.SMART, unloadPos, false);
+                    ActionHelper.unload(bunker.unit(), marine.getTag());
+                }
+            });
+        }
+    }
+
+    private static Point2d calculateUnloadPos() {
+        //InfluenceMaps.getValue()
+
+        return null;
+    }
+
+    private static boolean doUnloadMarine() {
+        //unload when enemy in range, but no insta-attack enemies
+        return !UnitUtils.isUnitTypesNearby(Alliance.ENEMY, UnitUtils.INSTA_ATTACK_TYPES, bunkerPos, 10)
+                && !UnitUtils.getUnitsNearby(Alliance.ENEMY, bunkerPos, 8).isEmpty();
     }
 
     private static void siegeTankTargetting() {
@@ -710,12 +729,10 @@ public class BunkerContain {
         }
 
         //send scvs home
-        if (!repairScvList.isEmpty()) { //TODO: does this work?  Is this required
-            repairScvList.forEach(scv -> {
-                UnitUtils.returnAndStopScv(scv);
-                Ignored.remove(scv.getTag());
-            });
-        }
+        repairScvList.forEach(scv -> {
+            UnitUtils.returnAndStopScv(scv);
+            Ignored.remove(scv.getTag());
+        });
 
         //end proxy rush
         proxyBunkerLevel = 0;

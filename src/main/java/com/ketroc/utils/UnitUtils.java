@@ -238,6 +238,15 @@ public class UnitUtils {
     public static final Set<Units> STATIC_DEFENSE_PROTOSS = new HashSet<>(Set.of(
             Units.PROTOSS_PHOTON_CANNON, Units.PROTOSS_SHIELD_BATTERY));
 
+    public static final Set<Units> INSTA_ATTACK_TYPES = new HashSet<>(Set.of(
+            Units.TERRAN_MARINE, Units.TERRAN_GHOST, Units.TERRAN_SIEGE_TANK, Units.TERRAN_SIEGE_TANK_SIEGED,
+            Units.TERRAN_REAPER, Units.TERRAN_HELLION, Units.TERRAN_HELLION_TANK, Units.TERRAN_LIBERATOR_AG,
+            Units.TERRAN_PLANETARY_FORTRESS, Units.PROTOSS_SENTRY, Units.PROTOSS_ARCHON, Units.PROTOSS_COLOSSUS,
+            Units.PROTOSS_IMMORTAL, Units.PROTOSS_VOIDRAY, Units.PROTOSS_ORACLE, Units.PROTOSS_MOTHERSHIP,
+            Units.ZERG_BANELING, Units.ZERG_QUEEN, Units.TERRAN_AUTO_TURRET, Units.TERRAN_VIKING_ASSAULT,
+            Units.TERRAN_THOR, Units.TERRAN_THOR_AP
+    ));
+
     public static Set<Units> enemyCommandStructures;
     public static Units enemyWorkerType;
 
@@ -574,7 +583,7 @@ public class UnitUtils {
     public static Unit getClosestUnitOfType(Alliance alliance, Units unitType, Point2d pos) {
         List<UnitInPool> unitList = getUnitsNearbyOfType(alliance, unitType, pos, Integer.MAX_VALUE);
         UnitInPool result = getClosestUnitFromUnitList(unitList, pos);
-        return (result == null) ? null : result.unit();
+        return result == null ? null : result.unit();
     }
 
     public static Unit getClosestUnitOfType(Alliance alliance, Set<Units> unitType, Point2d pos) {
@@ -732,7 +741,7 @@ public class UnitUtils {
                 .anyMatch(order -> order.targetTag != null);
     }
 
-    public static boolean isWallUnderAttack() { //TODO: make more accurate
+    public static boolean isMainBaseWallUnderAttack() { //TODO: make more accurate
         //if depot is raised then unsafe
         return !GameCache.mainWallStructures.isEmpty() && GameCache.mainWallStructures.stream().allMatch(structure ->
                 InfluenceMaps.getValue(InfluenceMaps.pointRaiseDepots, structure.getPosition().toPoint2d()));
@@ -811,7 +820,7 @@ public class UnitUtils {
         boolean cantPathToMain = Bot.QUERY.pathingDistance(unit, PosConstants.insideMainWall) == 0;
 
         //check path to front of natural if main base's wall is closed
-        if (cantPathToMain && isWallUnderAttack()) {
+        if (cantPathToMain && isMainBaseWallUnderAttack()) {
             Point2d atNatPos = Position.towards(GameCache.baseList.get(1).getCcPos(),
                     GameCache.baseList.get(1).getResourceMidPoint(), 4f);
             return Bot.QUERY.pathingDistance(unit, atNatPos) == 0;
@@ -1199,11 +1208,18 @@ public class UnitUtils {
         if (unit.getType().toString().contains("CHANGELING")) {
             return false;
         }
+        if (unit.getBuildProgress() < 0.99f) {
+            return false;
+        }
         if (unit.getType() == Units.TERRAN_BUNKER) {
             return unit.getCargoSpaceTaken().orElse(0) > 0 ||
                     (unit.getAlliance() == Alliance.ENEMY && !Strategy.DO_IGNORE_BUNKERS);
         }
-        if (!unit.getPowered().orElse(true)) {
+        if (unit.getAlliance() == Alliance.ENEMY &&
+                PosConstants.opponentRace == Race.PROTOSS &&
+                UnitUtils.isStructure(unit.getType()) &&
+                !unit.getPowered().orElse(true)
+        ) {
             return false;
         }
         return !Bot.OBS.getUnitTypeData(false).get(unit.getType())
@@ -1255,6 +1271,22 @@ public class UnitUtils {
         return null;
     }
 
+    public static Point2d getRandomEnemyBasePos() {
+        Base randomEnemyBase = getRandomEnemyBase();
+        return randomEnemyBase == null ? null : randomEnemyBase.getCcPos();
+    }
+
+    public static Base getRandomEnemyBase() {
+        List<Base> enemyBases = GameCache.baseList.stream()
+                .filter(base -> base.isEnemyBase)
+                .collect(Collectors.toList());
+        if (!enemyBases.isEmpty()) {
+            Random r = new Random();
+            return enemyBases.get(r.nextInt(enemyBases.size()));
+        }
+        return null;
+    }
+
     public static boolean isWallComplete() {
         return Bot.OBS.getUnits(Alliance.SELF, u -> isStructure(u.unit().getType()) && isRampWallStructure(u.unit())).size() >= 3;
     }
@@ -1293,6 +1325,9 @@ public class UnitUtils {
     }
 
     public static boolean isRampWallStructure(Point2d structurePos) {
+        if (PosConstants.WALL_2x2 == null) {
+            return false;
+        }
         return structurePos.distance(PosConstants.WALL_2x2) < 1 ||
                 structurePos.distance(PosConstants.WALL_3x3) < 1 ||
                 structurePos.distance(PosConstants.MID_WALL_2x2) < 1 ||
@@ -1444,6 +1479,13 @@ public class UnitUtils {
         return getAddOn(structure).stream().anyMatch(addOn -> addOn.unit().getType().toString().endsWith("_TECHLAB"));
     }
 
+    public static boolean hasAvailableTechLab(Unit structure) {
+        return getAddOn(structure).stream().anyMatch(addOn ->
+                addOn.unit().getType().toString().endsWith("_TECHLAB") &&
+                addOn.unit().getBuildProgress() >= 0.99f &&
+                !addOn.unit().getActive().orElse(true));
+    }
+
     public static Optional<UnitInPool> getAddOn(Unit structure) {
         //return complete add-on
         if (structure.getAddOnTag().isPresent()) {
@@ -1514,7 +1556,7 @@ public class UnitUtils {
     }
 
     public static int numMyOffensiveSiegedTanks() {
-        return (int)UnitMicroList.getUnitSubList(TankOffense.class).stream()
+        return (int)UnitMicroList.getUnitListBySubClass(TankOffense.class).stream()
                 .filter(tank -> tank.unit.unit().getType() == Units.TERRAN_SIEGE_TANK_SIEGED &&
                         UnitUtils.getOrder(tank.unit.unit()) != Abilities.MORPH_UNSIEGE)
                 .count();
@@ -1636,6 +1678,7 @@ public class UnitUtils {
     }
 
     public static Base getNextEnemyBase(Point2d curEnemyBasePos) {
+        GameCache.baseList.forEach(Base::isReachable);
         List<Base> enemyBases = GameCache.baseList.stream()
                 .filter(base -> base.isEnemyBase)
                 .collect(Collectors.toList());
@@ -2026,5 +2069,39 @@ public class UnitUtils {
                 return true;
         }
         return false;
+    }
+
+    public static boolean isPassenger(Unit dropShip, Tag passengerUnitTag) {
+        return getPassengerIndex(dropShip, passengerUnitTag) != -1;
+    }
+
+    public static int getPassengerIndex(Unit dropShip, Tag passengerUnitTag) {
+        List<PassengerUnit> passengers = dropShip.getPassengers();
+        for (int i=0; i<passengers.size(); i++) {
+            PassengerUnit passenger = passengers.get(i);
+            if (passenger.getTag().equals(passengerUnitTag)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public static Optional<PassengerUnit> getPassengerUnit(Unit dropShip, Tag passengerUnitTag) {
+        return dropShip.getPassengers().stream()
+                .filter(passenger -> passenger.getTag().equals(passengerUnitTag))
+                .findFirst();
+    }
+
+    public static boolean isFullHp(Unit unit) {
+        return unit.getHealth().orElse(0f) + 0.1f > unit.getHealthMax().orElse(9999f);
+    }
+
+    public static boolean isFullHp(Unit dropShip, Tag passengerTag) {
+        Optional<PassengerUnit> passengerUnit = getPassengerUnit(dropShip, passengerTag);
+        if (passengerUnit.isEmpty()) {
+            System.err.println("passenger unit not found");
+            return false;
+        }
+        return passengerUnit.get().getHealth() + 0.1f > passengerUnit.get().getHealthMax();
     }
 }

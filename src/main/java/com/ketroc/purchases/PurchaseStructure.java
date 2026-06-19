@@ -242,7 +242,7 @@ public class PurchaseStructure implements Purchase { //TODO: add rally point
                 scv = BunkerContain.getClosestAvailableRepairScvs(position);
             }
             if (scv == null) {
-                UnitInPool availableScv = WorkerManager.getScvEmptyHands(this.position);
+                UnitInPool availableScv = WorkerManager.getScvEmptyHands(position, scv -> BasePathing.isPathSafe(scv.unit(), position));
                 if (availableScv == null) {
                     Print.print("cancelled " + structureType + " because no scv available");
                     makePositionAvailableAgain(position);
@@ -495,12 +495,15 @@ public class PurchaseStructure implements Purchase { //TODO: add rally point
     }
 
     private boolean set3x3Pos() {
+        //picking a 3x3 pos is my main base
         position = PosConstants._3x3Structures.stream()
+                .filter(p -> UnitUtils.isInMyMain(p))
                 .filter(p -> isLocationSafeAndAvailable(p, Bot.OBS.getUnitTypeData(false).get(structureType).getAbility().get()))
-                .filter(starportPos -> KetrocBot.purchaseQueue.size() > 1 || !UnitUtils.isWallComplete() || Bot.OBS.getVisibility(starportPos) != Visibility.VISIBLE) //after initial build order, priority is to grant vision of my main base
+                .filter(_3x3Pos -> KetrocBot.purchaseQueue.size() > 1 || !UnitUtils.isWallComplete() || Bot.OBS.getVisibility(_3x3Pos) != Visibility.VISIBLE) //after initial build order, priority is to grant vision of my main base
                 .findFirst()
                 .orElse(
                         PosConstants._3x3Structures.stream()
+                                .filter(p -> UnitUtils.isInMyMain(p))
                                 .filter(p -> isLocationSafeAndAvailable(p, Bot.OBS.getUnitTypeData(false).get(structureType).getAbility().get()))
                                 .findFirst()
                                 .orElse(null)
@@ -509,10 +512,45 @@ public class PurchaseStructure implements Purchase { //TODO: add rally point
             PosConstants._3x3Structures.remove(position);
             return true;
         }
-        else if (!PosConstants._3x3AddonPosList.isEmpty()) { //use starport position if none remain
-            position = PosConstants._3x3AddonPosList.remove(PosConstants._3x3AddonPosList.size()-1);
+
+        //pick a 3x3_addon pos in my main base
+        position = PosConstants._3x3AddonPosList.stream()
+                .filter(p -> UnitUtils.isInMyMain(p))
+                .filter(p -> isLocationSafeAndAvailable(p, Bot.OBS.getUnitTypeData(false).get(structureType).getAbility().get()))
+                .filter(_3x3Pos -> KetrocBot.purchaseQueue.size() > 1 || Bot.OBS.getVisibility(_3x3Pos) != Visibility.VISIBLE) //after initial build order, priority is to grant vision of my main base
+                .findFirst()
+                .orElse(
+                        PosConstants._3x3AddonPosList.stream()
+                                .filter(p -> UnitUtils.isInMyMain(p))
+                                .filter(p -> isLocationSafeAndAvailable(p, Bot.OBS.getUnitTypeData(false).get(structureType).getAbility().get()))
+                                .findFirst()
+                                .orElse(null)
+                );
+        if (position != null) {
+            PosConstants._3x3AddonPosList.remove(position);
             return true;
         }
+
+        //any 3x3 pos
+        position = PosConstants._3x3Structures.stream()
+                .filter(p -> isLocationSafeAndAvailable(p, Bot.OBS.getUnitTypeData(false).get(structureType).getAbility().get()))
+                .findFirst()
+                .orElse(null);
+        if (position != null) {
+            PosConstants._3x3Structures.remove(position);
+            return true;
+        }
+
+        //any 3x3addon pos
+        position = PosConstants._3x3AddonPosList.stream()
+                .filter(p -> isLocationSafeAndAvailable(p, Bot.OBS.getUnitTypeData(false).get(structureType).getAbility().get()))
+                .findFirst()
+                .orElse(null);
+        if (position != null) {
+            PosConstants._3x3AddonPosList.remove(position);
+            return true;
+        }
+
         return false;
     }
 

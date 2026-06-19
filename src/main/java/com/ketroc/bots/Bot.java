@@ -7,14 +7,10 @@ import com.github.ocraft.s2client.protocol.data.Abilities;
 import com.github.ocraft.s2client.protocol.data.Units;
 import com.github.ocraft.s2client.protocol.data.Upgrades;
 import com.github.ocraft.s2client.protocol.game.PlayerInfo;
-import com.github.ocraft.s2client.protocol.spatial.Point;
-import com.github.ocraft.s2client.protocol.spatial.Point2d;
 import com.ketroc.launchers.Launcher;
 import com.ketroc.managers.ActionErrorManager;
-import com.ketroc.utils.DebugHelper;
+import com.ketroc.utils.*;
 import com.ketroc.utils.Error;
-import com.ketroc.utils.Print;
-import com.ketroc.utils.Time;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -28,6 +24,7 @@ public class Bot extends S2Agent {
     public static QueryInterface QUERY;
     public static DebugInterface DEBUG;
     public static ControlInterface CONTROL;
+    public static ActionFeatureLayerInterface FEATURE_LAYER;
     public static String opponentId;
     public static Map<Abilities, Units> abilityToUnitType = new HashMap<>();
     public static Map<Abilities, Upgrades> abilityToUpgrade = new HashMap<>();
@@ -35,6 +32,7 @@ public class Bot extends S2Agent {
     public static int myId;
     public static int enemyId;
     public static long startTime;
+    public static long sleepTime = 20;
 
     protected boolean doSkipFrame;
 
@@ -49,6 +47,7 @@ public class Bot extends S2Agent {
 
         OBS = observation();
         ACTION = actions();
+        FEATURE_LAYER = actionsFeatureLayer();
         QUERY = query();
         DEBUG = debug();
         CONTROL = control();
@@ -59,6 +58,14 @@ public class Bot extends S2Agent {
                 .filter(id -> id != myId)
                 .findFirst()
                 .get();
+
+        //set map
+        PosConstants.MAP = OBS.getGameInfo().getMapName()
+                .replace("AIE","")
+                .replace("LE","")
+                .replace("-1vs3-AIE_Insane","")
+                .strip();
+        System.out.println("PosConstants.MAP = " + PosConstants.MAP);
 
         //load abilityToUnitType map
         OBS.getUnitTypeData(false).forEach((unitType, unitTypeData) -> {
@@ -110,6 +117,14 @@ public class Bot extends S2Agent {
         //save prev 2 frames
         prevGameFrames[1] = prevGameFrames[0];
         prevGameFrames[0] = OBS.getGameLoop();
+
+        if (sleepTime > 0) {
+            try {
+                Thread.sleep(sleepTime);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
     }
 
     public void updateIds() {

@@ -161,7 +161,7 @@ public class GroundUnitKillSquad {
     }
 
     private void morphNearestHellbat() {
-        UnitMicroList.getUnitSubList(Hellbat.class).stream()
+        UnitMicroList.getUnitListBySubClass(Hellbat.class).stream()
                 .filter(hellbat ->
                         !InfluenceMaps.getValue(
                                 InfluenceMaps.pointThreatToGroundPlusBuffer,

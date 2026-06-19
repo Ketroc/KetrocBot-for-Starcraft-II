@@ -2,6 +2,8 @@ package com.ketroc.micro;
 
 import com.github.ocraft.s2client.bot.gateway.UnitInPool;
 import com.github.ocraft.s2client.protocol.data.*;
+import com.github.ocraft.s2client.protocol.debug.Color;
+import com.github.ocraft.s2client.protocol.spatial.Point;
 import com.github.ocraft.s2client.protocol.spatial.Point2d;
 import com.github.ocraft.s2client.protocol.unit.Alliance;
 import com.github.ocraft.s2client.protocol.unit.DisplayType;
@@ -15,14 +17,14 @@ import com.ketroc.models.Base;
 import com.ketroc.models.Ignored;
 import com.ketroc.models.IgnoredUnit;
 import com.ketroc.models.StructureScv;
+import com.ketroc.squad.Squad;
+import com.ketroc.squad.Squads;
 import com.ketroc.strategies.Strategy;
 import com.ketroc.utils.*;
 
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 public class BasicUnitMicro {
     public UnitInPool unit;
@@ -38,6 +40,7 @@ public class BasicUnitMicro {
     private long prevDirectionChangeFrame;
     public boolean removeMe;
     public boolean doDetourAroundEnemy;
+    public String squadId;
 
     public BasicUnitMicro(Unit unit, MicroPriority priority) {
         this(Bot.OBS.getUnit(unit.getTag()),
@@ -138,6 +141,9 @@ public class BasicUnitMicro {
     }
 
     protected boolean isBlockingPlacement() {
+        if (unit.unit().getFlying().orElse(true)) {
+            return false;
+        }
         return StructureScv.scvBuildingList.stream()
                 .filter(scv -> scv.getStructureUnit() == null)
                 .filter(scv -> UnitUtils.getDistance(scv.getScv().unit(), scv.structurePos) < 4)
@@ -328,6 +334,10 @@ public class BasicUnitMicro {
     }
 
     protected boolean isSafe(Point2d pos) {
+        //TODO: check out how units behave in Siege tank dead zones.  remove below if not performing
+        if (isGround && !UnitUtils.getUnitsNearbyOfType(Alliance.ENEMY, Units.TERRAN_SIEGE_TANK_SIEGED, unit.unit().getPosition().toPoint2d(), 2f).isEmpty()) {
+            return true;
+        }
         return !InfluenceMaps.getValue(getThreatMap(), pos) && !isInSplashDamage(pos);
     }
 
@@ -500,7 +510,7 @@ public class BasicUnitMicro {
     }
 
     protected boolean requiresRepairs(int healthToRepairAt) {
-        return unit.unit().getHealth().orElse(110f) <= healthToRepairAt;
+        return unit.unit().getHealth().orElse(9999f) <= healthToRepairAt;
     }
 
     protected Unit getClosestEnemyThreatToGround() {
@@ -587,5 +597,23 @@ public class BasicUnitMicro {
 
     protected boolean inRepairBay() {
         return UnitUtils.getDistance(unit.unit(), PosConstants.REPAIR_BAY) < 3;
+    }
+
+    protected List<BasicUnitMicro> getSquadMembers() {
+        return UnitMicroList.getSquadMembers(squadId);
+    }
+
+    public <T extends BasicUnitMicro> List<T> getSquadMembersOfType(Class<T> microClass) {
+        return UnitMicroList.getSquadMembersOfType(squadId, microClass);
+    }
+
+    protected void printUnitTag() {
+        if (DebugHelper.isDebugOn) {
+            DebugHelper.drawText(
+                    unit.unit().getTag().getValue().toString(),
+                    unit.unit().getPosition().toPoint2d().add(-1f,(unit.unit().getRadius()+1)*-1),
+                    Color.WHITE
+            );
+        }
     }
 }

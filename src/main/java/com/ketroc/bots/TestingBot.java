@@ -3,17 +3,14 @@ package com.ketroc.bots;
 import com.github.ocraft.s2client.bot.gateway.UnitInPool;
 import com.github.ocraft.s2client.protocol.data.Abilities;
 import com.github.ocraft.s2client.protocol.data.Units;
-import com.github.ocraft.s2client.protocol.data.Upgrades;
-import com.github.ocraft.s2client.protocol.query.AvailableAbilities;
+import com.github.ocraft.s2client.protocol.debug.Color;
 import com.github.ocraft.s2client.protocol.query.QueryBuildingPlacement;
 import com.github.ocraft.s2client.protocol.spatial.Point;
 import com.github.ocraft.s2client.protocol.spatial.Point2d;
 import com.github.ocraft.s2client.protocol.unit.Alliance;
 import com.github.ocraft.s2client.protocol.unit.Unit;
-import com.ketroc.gamestate.GameCache;
 import com.ketroc.geometry.Position;
 import com.ketroc.micro.Cyclone;
-import com.ketroc.models.MannerMule;
 import com.ketroc.utils.Error;
 import com.ketroc.utils.*;
 
@@ -21,22 +18,19 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 public class TestingBot extends Bot {
-    public static UnitInPool bunker;
-    public static UnitInPool marine;
     public static final int NEUTRAL_PLAYER_ID = 11;
     public Point2d mySpawnPos;
     public Point2d enemySpawnPos;
+    public Point2d midMyBasePos;
     public List<Point2d> possibleCcPosList;
-    public UnitInPool mainCC;
-    public Cyclone cyclone;
-    public static boolean hasScanned;
-    public static boolean scanEffectArrived;
-    public static boolean scanEnded;
-    public static Point2d broodlingPos;
+    public UnitInPool zergling;
+    public UnitInPool bunker;
+    public UnitInPool medivac;
+    public UnitInPool cyclone;
 
     public TestingBot(String opponentId) {
         super(opponentId);
@@ -44,16 +38,36 @@ public class TestingBot extends Bot {
 
     @Override
     public void onGameStart() {
+        DebugHelper.isDebugOn = true;
         super.onGameStart();
-//        mySpawnPos = OBS.getStartLocation().toPoint2d();
-//        enemySpawnPos = OBS.getGameInfo().getStartRaw().get().getStartLocations().stream()
-//                .filter(pos -> mySpawnPos.distance(pos) > 10)
-//                .findFirst().get();
+        mySpawnPos = OBS.getStartLocation().toPoint2d();
+        enemySpawnPos = OBS.getGameInfo().getStartRaw().get().getStartLocations().stream()
+                .filter(pos -> mySpawnPos.distance(pos) > 10)
+                .findFirst().get();
+        midMyBasePos = Position.towards(mySpawnPos, enemySpawnPos, 8);
+
+//        Tester.calculateExpansionLocations(observation()).forEach(p -> DebugHelper.drawBox(p, Color.GREEN, 2.5f));
+//        debug().sendDebug();
+//        int asdrf=0;
+
+        Point2d pos = Position.towards(mySpawnPos, enemySpawnPos, 3);
+        DEBUG.debugCreateUnit(Units.ZERG_BANELING_NEST, pos, myId, 1);
+        DEBUG.debugCreateUnit(Units.ZERG_SPAWNING_POOL, pos, myId, 1);
+        DEBUG.debugCreateUnit(Units.ZERG_HYDRALISK, midMyBasePos, myId, 1);
+        DEBUG.debugCreateUnit(Units.ZERG_OVERLORD, midMyBasePos, myId, 1);
+//        DEBUG.debugCreateUnit(Units.TERRAN_MARINE, midMyBasePos, myId, 1);
+
+
+
+//        for (int i=0; i<7; i++) {
+//            Point2d randomLocation = OBS.getGameInfo().findRandomLocation();
+//            DEBUG.debugCreateUnit(Units.PROTOSS_STALKER, randomLocation, enemyId, 4);
+//            DEBUG.debugCreateUnit(Units.PROTOSS_OBSERVER, randomLocation, myId, 1);
+//        }
+        //DEBUG.debugCreateUnit(Units.PROTOSS_MOTHERSHIP, enemySpawnPos, myId, 1);
+        //DEBUG.debugCreateUnit(Units.TERRAN_CYCLONE, enemySpawnPos, myId, 1);
 //
 //
-//        //set map
-        PosConstants.MAP = OBS.getGameInfo().getMapName();
-        System.out.println("PosConstants.MAP = " + PosConstants.MAP);
 //
 //        //set enemy race
 //        PosConstants.opponentRace = OBS.getGameInfo().getPlayersInfo().stream()
@@ -80,11 +94,13 @@ public class TestingBot extends Bot {
 //        PosConstants.onGameStart(OBS.getUnits(Alliance.SELF, cc -> cc.unit().getType() == Units.TERRAN_COMMAND_CENTER).get(0));
 //
 ////        DebugHelper.onGameStart();
-        debug().debugGiveAllResources().debugFastBuild();//.debugGiveAllTech();
+        debug().debugGiveAllResources().debugFastBuild().debugGiveAllTech();
 ////        MannerMule.doTrollMule = true;
 //
 //        broodlingPos = Position.towards(mySpawnPos, PosConstants.myRampPos, 9);
-//        debug().debugCreateUnit(Units.ZERG_BROODLORD, mySpawnPos, myId, 25);
+//        debug().debugCreateUnit(Units.TERRAN_MARINE, midMyBasePos, myId, 1);
+//        debug().debugCreateUnit(Units.TERRAN_MEDIVAC, midMyBasePos, myId, 1);
+//        debug().debugCreateUnit(Units.TERRAN_CYCLONE, midMyBasePos, myId, 1);
 //        debug().debugCreateUnit(Units.ZERG_BROODLING, broodlingPos, myId, 1);
 ////        debug().debugCreateUnit(Units.PROTOSS_TEMPEST, mySpawnPos, enemyId, 1);
 ////        debug().debugCreateUnit(Units.PROTOSS_PROBE, mySpawnPos, myId, 1);
@@ -106,9 +122,44 @@ public class TestingBot extends Bot {
 
     @Override
     public void onStep() {
-//        if (Time.nowFrames() == 30) {
-//            debug().debugCreateUnit(Units.TERRAN_STARPORT, observation().getStartLocation().toPoint2d(), myId, 1);
-//            debug().sendDebug();
+        if (zergling == null) {
+            List<UnitInPool> zerglings = OBS.getUnits(u -> u.unit().getType() == Units.ZERG_HYDRALISK);
+            if (!zerglings.isEmpty()) {
+                zergling = zerglings.get(0);
+            }
+        }
+//        if (bunker == null) {
+//            List<UnitInPool> bunkers = OBS.getUnits(u -> u.unit().getType() == Units.TERRAN_MARINE);
+//            if (!bunkers.isEmpty()) {
+//                bunker = OBS.getUnits(u -> u.unit().getType() == Units.TERRAN_BUNKER).get(0);
+//            }
+//        }
+        if (Time.at(200)) {
+            actions().unitCommand(zergling.unit(), Abilities.MOVE, enemySpawnPos, false);
+            System.out.println("");
+            actions().sendActions();
+        }
+        if (Time.at(250)) {
+            actions().unitCommand(zergling.unit(), Abilities.Other.of(4124), false);
+            System.out.println("dash");
+            actions().sendActions();
+        }
+//        if (Time.after(200)) {
+//            ActionHelper.unload(bunker.unit(), marine.getTag());
+//            ActionHelper.unitCommand(bunker.unit(), Abilities.SMART, enemySpawnPos, false);
+//        }
+//
+
+//        OBS.getUnits(u -> u.unit().getType() == Units.PROTOSS_MOTHERSHIP).stream()
+//                .findFirst()
+//                .ifPresent(m -> ACTION.unitCommand(m.unit(), Abilities.Other.of(4122), false));
+//        if (Time.nowFrames() == 150) {
+//            observation().getUnits(Alliance.SELF, u -> u.unit().getType() == Units.TERRAN_MARINE)
+//                    .forEach(marine -> actions().unitCommand(marine.unit(), Abilities.STOP_DANCE, false));
+//        }
+//        if (Time.nowFrames() == 450) {
+//            observation().getUnits(Alliance.SELF, u -> u.unit().getType() == Units.TERRAN_MARINE)
+//                    .forEach(marine -> actions().unitCommand(marine.unit(), Abilities.STOP_CHEER, false));
 //        }
 //        //build unit lists
 //        try {
@@ -151,77 +202,9 @@ public class TestingBot extends Bot {
 //            Error.onException(e);
 //        }
 //
-//        ACTION.sendActions();
-//        DEBUG.sendDebug();
-    }
-
-    public List<Point2d> possibleCcPos() {
-        Point2d SCREEN_TOP_RIGHT = OBS.getGameInfo().getStartRaw().get().getPlayableArea().getP1().toPoint2d();
-        float minX = 2.5f;
-        float minY = 3.5f;
-        float maxX = SCREEN_TOP_RIGHT.getX() - 3.5f;
-        float maxY = SCREEN_TOP_RIGHT.getY() - 2.5f;
-        List<Point2d> resourceNodePosList = OBS.getUnits(Alliance.NEUTRAL, u ->
-                UnitUtils.MINERAL_NODE_TYPE.contains(u.unit().getType()) ||
-                UnitUtils.GAS_GEYSER_TYPE.contains(u.unit().getType()))
-                .stream()
-                .map(UnitInPool::unit)
-                .map(Unit::getPosition)
-                .map(Point::toPoint2d)
-                .collect(Collectors.toList());
-
-
-        List<Point2d> uncheckedPosList = new ArrayList<>();
-        for (float x = minX; x <= maxX; x += 3) {
-            for (float y = minY; y <= maxY; y += 3) {
-                Point2d thisPos = Point2d.of(x, y);
-                if (enemySpawnPos.distance(thisPos) > 100 &&
-                        checkCcCorners(x, y) &&
-                        resourceNodePosList.stream().noneMatch(p -> p.distance(thisPos) < 6)) {
-                    uncheckedPosList.add(thisPos);
-                }
-            }
-        }
-        uncheckedPosList = uncheckedPosList.stream().sorted(Comparator.comparing(p -> p.distance(mySpawnPos))).collect(Collectors.toList());
-
-        return uncheckedPosList;
-    }
-
-    private Point2d queryPossibleCcList() {
-        long start = System.currentTimeMillis();
-        List<QueryBuildingPlacement> queryList = possibleCcPosList.stream()
-                .map(p -> QueryBuildingPlacement
-                        .placeBuilding()
-                        .useAbility(Abilities.BUILD_COMMAND_CENTER)
-                        .on(p).build())
-                .collect(Collectors.toList());
-        List<Boolean> placementList = QUERY.placement(queryList);
-        Print.print("giant query = " + (System.currentTimeMillis() - start));
-        for (int i=0; i<placementList.size(); i++) {
-            if (!placementList.get(i).booleanValue()) {
-                placementList.remove(i);
-                possibleCcPosList.remove(i--);
-            }
-        }
-
-        return null;
-    }
-
-    private boolean checkCcCorners(float x, float y) {
-        Point2d top = Point2d.of(x, y+2.5f);
-        Point2d bottom = Point2d.of(x, y-3.5f);
-        Point2d left = Point2d.of(x-2.5f, y);
-        Point2d right = Point2d.of(x+3.5f, y);
-        Point2d center = Point2d.of(x, y);
-        Point2d topLeft = Point2d.of(x-2.5f, y+2.5f);
-        Point2d topRight = Point2d.of(x+3.5f, y+2.5f);
-        Point2d botLeft = Point2d.of(x-2.5f, y-3.5f);
-        Point2d botRight = Point2d.of(x+3.5f, y-3.5f);
-        return OBS.isPlacable(topLeft) && OBS.isPlacable(topRight) &&
-                OBS.isPlacable(botLeft) && OBS.isPlacable(botRight) &&
-                OBS.isPlacable(top) && OBS.isPlacable(bottom) &&
-                OBS.isPlacable(left) && OBS.isPlacable(right) &&
-                OBS.isPlacable(center);
+        ACTION.sendActions();
+        FEATURE_LAYER.sendActions();
+        DEBUG.sendDebug();
     }
 
     @Override

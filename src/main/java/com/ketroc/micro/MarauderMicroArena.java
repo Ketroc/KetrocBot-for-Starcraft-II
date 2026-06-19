@@ -92,10 +92,12 @@ public class MarauderMicroArena extends BasicUnitMicro {
         if (closestEnemyThreat == null) {
             return true;
         }
-        //doStutterForward if enemy outranges me (or is weaponless)
+
         double myAttackRange = UnitUtils.getAttackRange_NoRadius(attackUnit, closestEnemyThreat);
         double enemyAttackRange = UnitUtils.getAttackRange_NoRadius(closestEnemyThreat, attackUnit);
 
+        //doStutterForward if enemy outranges me (or is weaponless)
+        //if my unit outranges enemy unit, stutter forward when they are retreating, and stutter back when they are attacking
         return enemyAttackRange == 0 ||
                 myAttackRange < enemyAttackRange ||
                 myAttackRange + attackUnit.getRadius() + closestEnemyThreat.getRadius() - 0.3f < UnitUtils.getDistance(attackUnit, closestEnemyThreat) ||

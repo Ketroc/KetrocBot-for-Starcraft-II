@@ -79,7 +79,7 @@ public class WorkerRushDefense {
                         Bot.ACTION.sendChat("Okay!  I can do that too.", ActionChat.Channel.BROADCAST);
                         Chat.tag("VS_WORKER_RUSH");
                         Chat.tag("VS_CHEESE");
-                        UnitMicroList.getUnitSubList(ScvAttackTarget.class)
+                        UnitMicroList.getUnitListBySubClass(ScvAttackTarget.class)
                                 .forEach(scvAttackTarget -> {
                                     if (scvAttackTarget.isAlive()) {
                                         ActionHelper.unitCommand(scvAttackTarget.unit.unit(), Abilities.STOP, false);

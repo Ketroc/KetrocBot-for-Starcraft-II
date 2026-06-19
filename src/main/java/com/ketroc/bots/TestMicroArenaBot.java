@@ -64,8 +64,6 @@ public class TestMicroArenaBot extends S2Agent {
             enemyPylonPos = enemyPylonUip.unit().getPosition().toPoint2d();
             isLeftSpawn = myPylonPos.getX() < 30f;
             initializePathingPosLists();
-            visualizePositions(); //TODO: delete (for testing)
-            int q=123; //TODO: delete (for testing)
         }
     }
 

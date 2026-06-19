@@ -12,14 +12,12 @@ import com.ketroc.gamestate.GameCache;
 import com.ketroc.Switches;
 import com.ketroc.bots.Bot;
 import com.ketroc.bots.KetrocBot;
-import com.ketroc.geometry.Position;
 import com.ketroc.geometry.Rectangle;
 import com.ketroc.managers.ArmyManager;
 import com.ketroc.managers.WorkerManager;
 import com.ketroc.micro.Cyclone;
 import com.ketroc.micro.ExpansionClearing;
 import com.ketroc.micro.UnitMicroList;
-import com.ketroc.models.Base;
 import com.ketroc.models.Ignored;
 import com.ketroc.models.StructureScv;
 import com.ketroc.strategies.Strategy;
@@ -28,13 +26,28 @@ public class DebugHelper {
     public static float z;
     private static final int TEXT_SIZE = 18;
     public static boolean isDebugOn;
-    public static boolean doTestingSpawns = true;
+    public static boolean doTestingSpawns;
     private static int lineNum;
 
     public static void onGameStart() {
         z = Bot.OBS.getStartLocation() != null
                 ? Bot.OBS.getStartLocation().getZ() + 0.5f
                 : Bot.OBS.terrainHeight(Point2d.of(5, 25)) + 0.5f;
+    }
+
+    public static void spawningEnemyCreepTumours() {
+        for (int x = PosConstants.MIN_X; x < PosConstants.MAX_X; x=x+8) {
+            for (int y = PosConstants.MIN_Y; y < PosConstants.MAX_Y; y=y+8) {
+                Point2d p = Point2d.of(x, y);
+                if (Bot.OBS.isPlacable(p) &&
+                        PosConstants.enemyMainBaseMidPos.distance(p) > 15 &&
+                        GameCache.baseList.get(GameCache.baseList.size()-2).getCcPos().distance(p) > 15 &&
+                        GameCache.baseList.get(1).getCcPos().distance(p) > 70
+                ) {
+                    Bot.DEBUG.debugCreateUnit(Units.ZERG_CREEP_TUMOR_BURROWED, p, Bot.enemyId, 1);
+                }
+            }
+        }
     }
 
     public static void onStep() {
@@ -45,7 +58,7 @@ public class DebugHelper {
             return;
         }
         displayGameInfo();
-        Bot.DEBUG.sendDebug();
+        sendDebug();
         lineNum = 0;
     }
 
@@ -53,28 +66,20 @@ public class DebugHelper {
     private static void testingStuff() {
         //spawn at start
 //        if (Time.at(1)) {
-//           int i = 0;
-//            while (i < 30) {
-//                Point2d randomLocation = Bot.OBS.getGameInfo().findRandomLocation();
-//                if (Bot.OBS.isPathable(randomLocation) &&
-//                        randomLocation.distance(PosConstants.enemyMainBaseMidPos) < 70) {
-//                    i++;
-//                    Bot.DEBUG.debugCreateUnit(Units.ZERG_CREEP_TUMOR_QUEEN, randomLocation, Bot.enemyId, 1);
-//                }
-//            }
+//            Bot.DEBUG.debugCreateUnit(Units.TERRAN_CYCLONE, PosConstants.mainBaseMidPos, Bot.myId, 2);
 //        }
 
         //spawn every minute
-        if (Time.nowFrames() > Time.toFrames("6:00") && Time.periodic(1)) {
+        if (Time.nowFrames() > Time.toFrames("3:00") && Time.periodic(1)) {
 //            GameCache.baseList.stream().filter(Base::isMyBase).forEach(base ->
 //                    Bot.DEBUG.debugCreateUnit(Units.TERRAN_WIDOWMINE_BURROWED, base.getResourceMidPoint(), Bot.enemyId, 1));
 //            Bot.DEBUG.debugCreateUnit(Units.TERRAN_GHOST, PosConstants.BUNKER_NATURAL, Bot.myId, 5);
-            Bot.DEBUG.debugCreateUnit(Units.ZERG_OVERLORD, PosConstants.enemyMainBaseMidPos, Bot.enemyId, 1);
-            Bot.DEBUG.debugCreateUnit(Units.ZERG_HYDRALISK, PosConstants.proxyBarracksPos, Bot.enemyId, 2);
-            Bot.DEBUG.debugCreateUnit(Units.ZERG_ROACH, PosConstants.proxyBarracksPos, Bot.enemyId, 1);
-            UnitMicroList.getUnitSubList(Cyclone.class)
+            Bot.DEBUG.debugCreateUnit(Units.ZERG_OVERLORD, PosConstants.enemyMainBaseMidPos, Bot.enemyId, 2);
+            Bot.DEBUG.debugCreateUnit(Units.ZERG_HYDRALISK, PosConstants.proxyBarracksPos, Bot.enemyId, 6);
+            Bot.DEBUG.debugCreateUnit(Units.ZERG_ROACH, PosConstants.proxyBarracksPos, Bot.enemyId, 5);
+            UnitMicroList.getUnitListBySubClass(Cyclone.class)
                     .forEach(cyclone -> {
-                        if (Math.random() > 0.75) Bot.DEBUG.debugKillUnit(cyclone.unit.unit());
+                        if (Math.random() > 0.66) Bot.DEBUG.debugKillUnit(cyclone.unit.unit());
                     });
 //            GameCache.bansheeList
 //                    .forEach(banshee -> {
@@ -103,13 +108,13 @@ public class DebugHelper {
 //                        DebugHelper.drawBox(turret.getPos(), Color.GREEN, 1f);
 //                    });
 //                });
-//            Bot.DEBUG.sendDebug();
+//            sendDebug();
         }
 
         if (Time.at(Time.toFrames(6))) {
 //            Bot.OBS.getUnits(Alliance.SELF, u -> u.unit().getType() == Units.TERRAN_GHOST_ACADEMY)
 //                    .forEach(u -> ActionHelper.unitCommand(u.unit(), Abilities.BUILD_NUKE, false));
-//            Bot.DEBUG.sendDebug();
+//            sendDebug();
         }
     }
 
@@ -194,8 +199,8 @@ public class DebugHelper {
         if (!isDebugOn) {
             return;
         }
-        float z1 = Bot.OBS.terrainHeight(pos1) + 0.2f;
-        float z2 = Bot.OBS.terrainHeight(pos2) + 0.2f;
+        float z1 = Bot.OBS.terrainHeight(pos1) + 0.8f;
+        float z2 = Bot.OBS.terrainHeight(pos2) + 0.8f;
         Bot.DEBUG.debugLineOut(
                 Point.of(pos1.getX(), pos1.getY(), z1),
                 Point.of(pos2.getX(), pos2.getY(), z2),
@@ -245,8 +250,28 @@ public class DebugHelper {
         if (!isDebugOn) {
             return;
         }
-        Bot.DEBUG.debugBoxOut(
+//        Bot.DEBUG.debugBoxOut(
+//                Point.of(x-radius,y-radius, Bot.OBS.terrainHeight(Point2d.of(x-radius,y-radius)) + 0.2f),
+//                Point.of(x+radius,y+radius, Bot.OBS.terrainHeight(Point2d.of(x+radius,y+radius)) + 0.2f),
+//                color
+//        );
+        Bot.DEBUG.debugLineOut(
                 Point.of(x-radius,y-radius, Bot.OBS.terrainHeight(Point2d.of(x-radius,y-radius)) + 0.2f),
+                Point.of(x+radius,y-radius, Bot.OBS.terrainHeight(Point2d.of(x+radius,y-radius)) + 0.2f),
+                color
+        );
+        Bot.DEBUG.debugLineOut(
+                Point.of(x-radius,y-radius, Bot.OBS.terrainHeight(Point2d.of(x-radius,y-radius)) + 0.2f),
+                Point.of(x-radius,y+radius, Bot.OBS.terrainHeight(Point2d.of(x-radius,y+radius)) + 0.2f),
+                color
+        );
+        Bot.DEBUG.debugLineOut(
+                Point.of(x+radius,y-radius, Bot.OBS.terrainHeight(Point2d.of(x+radius,y-radius)) + 0.2f),
+                Point.of(x+radius,y+radius, Bot.OBS.terrainHeight(Point2d.of(x+radius,y+radius)) + 0.2f),
+                color
+        );
+        Bot.DEBUG.debugLineOut(
+                Point.of(x-radius,y+radius, Bot.OBS.terrainHeight(Point2d.of(x-radius,y+radius)) + 0.2f),
                 Point.of(x+radius,y+radius, Bot.OBS.terrainHeight(Point2d.of(x+radius,y+radius)) + 0.2f),
                 color
         );
@@ -261,12 +286,9 @@ public class DebugHelper {
         if (!isDebugOn) {
             return;
         }
-        float z = Bot.OBS.terrainHeight(pos) + 0.15f;
         float x = pos.getX();
         float y = pos.getY();
-        Bot.DEBUG.debugBoxOut(Point.of(x-radius,y-radius, z),
-                Point.of(x+radius,y+radius, z),
-                color);
+        drawBox(x, y, color, radius);
     }
 
 
@@ -287,7 +309,7 @@ public class DebugHelper {
         if (!isDebugOn) {
             return;
         }
-        Bot.DEBUG.debugTextOut(text, Point2d.of(0.1f, ((100f + 20f * lineNum++) / 1080f)), Color.WHITE, 12);
+        //TODO: uncomment Bot.DEBUG.debugTextOut(text, Point2d.of(0.2f, ((100f + 20f * lineNum++) / 1080f)), Color.WHITE, 12);
     }
 
     public static void drawText(String text, float x, float y, Color color) {
@@ -320,14 +342,20 @@ public class DebugHelper {
             for (int y = PosConstants.MIN_Y; y < PosConstants.MAX_Y; y++) {
                 if (Bot.OBS.isPathable(Point2d.of(x, y))) {
                     drawBox(x, y, Color.GRAY, 0.5f);
-                    if (Bot.OBS.terrainHeight(Point2d.of(x - 0.2f, y + 0.2f)) + 2 > Bot.OBS.terrainHeight(Point2d.of(x, y))) {
-                        drawText(x + ",\n" + y, x - 0.2f, y + 0.2f, Color.WHITE, 8);
-                    }
+//                    if (Bot.OBS.terrainHeight(Point2d.of(x - 0.2f, y + 0.2f)) + 2 > Bot.OBS.terrainHeight(Point2d.of(x, y))) {
+//                        drawText(x + ",\n" + y, x - 0.2f, y + 0.2f, Color.WHITE, 8);
+//                    }
                 }
             }
         }
-        Bot.DEBUG.sendDebug();
         isDebugOn = isDebugOnSave;
     }
 
+    public static void sendDebug() {
+        if (!isDebugOn) {
+            return;
+        }
+        //gridTheMap();
+        Bot.DEBUG.sendDebug();
+    }
 }

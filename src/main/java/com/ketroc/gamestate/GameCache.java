@@ -3,6 +3,7 @@ package com.ketroc.gamestate;
 import com.github.ocraft.s2client.bot.gateway.UnitInPool;
 import com.github.ocraft.s2client.protocol.action.ActionChat;
 import com.github.ocraft.s2client.protocol.data.*;
+import com.github.ocraft.s2client.protocol.debug.Color;
 import com.github.ocraft.s2client.protocol.game.Race;
 import com.github.ocraft.s2client.protocol.observation.raw.EffectLocations;
 import com.github.ocraft.s2client.protocol.observation.raw.Visibility;
@@ -111,7 +112,7 @@ public class GameCache {
         allEnemiesList.removeIf(enemy -> !UnitUtils.isInFogOfWar(enemy) ||
                 enemy.unit().getDisplayType() == DisplayType.SNAPSHOT ||
                 !enemy.isAlive() ||
-                enemy.getLastSeenGameLoop() + Time.toFrames(75) < Time.nowFrames()); //75s memory to clean up uncleared units
+                enemy.getLastSeenGameLoop() + Time.toFrames(UnitUtils.VIKING_TYPE.contains((Units)enemy.unit().getType()) ? 30 : 75) < Time.nowFrames()); //75s memory to clean up uncleared units
 
         for (UnitInPool unitInPool: Bot.OBS.getUnits()) {
             Unit unit = unitInPool.unit();
@@ -529,7 +530,9 @@ public class GameCache {
         }
         if (Switches.bansheeDiveTarget != null) {
             //cancel if target is gone
-            if (!Switches.bansheeDiveTarget.isAlive() || UnitUtils.isInFogOfWar(Switches.bansheeDiveTarget)) {
+            if (!Switches.bansheeDiveTarget.isAlive() ||
+                    UnitUtils.isInFogOfWar(Switches.bansheeDiveTarget) ||
+                    UnitUtils.getEnemyUnitsOfType(Units.PROTOSS_SHIELD_BATTERY).stream().anyMatch(battery -> battery.unit().getBuffs().contains(Buffs.BATTERY_OVERCHARGE))) {
                 Switches.bansheeDiveTarget = null;
             }
             else {
@@ -606,7 +609,9 @@ public class GameCache {
         if (Switches.vikingDiveTarget != null) {
             //if target is gone while diving detector
             if (!Switches.isDivingTempests &&
-                    (!Switches.vikingDiveTarget.isAlive() || UnitUtils.isInFogOfWar(Switches.vikingDiveTarget))) {
+                    (!Switches.vikingDiveTarget.isAlive() ||
+                            UnitUtils.isInFogOfWar(Switches.vikingDiveTarget) ||
+                            UnitUtils.getEnemyUnitsOfType(Units.PROTOSS_SHIELD_BATTERY).stream().anyMatch(battery -> battery.unit().getBuffs().contains(Buffs.BATTERY_OVERCHARGE)))) {
                 //end dive logic
                 Switches.vikingDiveTarget = null;
             }
@@ -631,7 +636,7 @@ public class GameCache {
                     }
                 }
                 //cancel if no vikings left nearby or no tempest left to target
-                if (vikingDivers.isEmpty() || Switches.vikingDiveTarget == null) {
+                if (vikingDivers.isEmpty() || Switches.vikingDiveTarget == null || UnitUtils.getEnemyUnitsOfType(Units.PROTOSS_SHIELD_BATTERY).stream().anyMatch(battery -> battery.unit().getBuffs().contains(Buffs.BATTERY_OVERCHARGE))) {
                     Switches.vikingDiveTarget = null;
                     Switches.isDivingTempests = false;
                 }
@@ -848,7 +853,7 @@ public class GameCache {
                             InfluenceMaps.pointThreatToGroundFromGround[x][y] += enemy.threatLevel;
                         }
 
-                        //PF target value (for PF & tank targetting)
+                        //PF target value (for PF & tank targeting)
                         if (!enemy.isEffect && enemy.isTargettableUnit() && distance < 1.25) {
                             InfluenceMaps.pointPFTargetValue[x][y] += enemy.pfTargetLevel;
                         }
@@ -862,6 +867,9 @@ public class GameCache {
                 }
             }
         }
+//        InfluenceMaps.visualizeMap(InfluenceMaps.pointDetected, Color.BLUE);
+//        InfluenceMaps.visualizeMap(InfluenceMaps.pointThreatToAir, Color.YELLOW);
+//        InfluenceMaps.visualizeMap(Set.of(InfluenceMaps.pointDetected, InfluenceMaps.pointThreatToAir), Color.RED);
     }
 
     private static boolean doCloseWallToAllUnits() {
@@ -905,12 +913,5 @@ public class GameCache {
         enemyMain.isEnemyBase = true;
         Base enemyNat = baseList.get(GameCache.baseList.size() - 2);
         enemyNat.isEnemyBase = true;
-
-        //set 2 closest 3rd bases true for isEnemyBase
-        baseList.stream()
-                .filter(base -> !base.equals(enemyMain) && !base.equals(enemyNat))
-                .sorted(Comparator.comparing(base -> base.getCcPos().distance(enemyNat.getCcPos())))
-                .limit(2)
-                .forEach(base -> base.isEnemyBase = true);
     }
 }

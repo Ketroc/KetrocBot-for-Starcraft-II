@@ -106,7 +106,6 @@ public class Opponent {
                 .orElse(GamePlan.NONE);
     }
 
-    //randomly select a game plan that requires more test games
     public GamePlan getGamePlanNeedingMoreTests(int minTestGames) {
         return getGamePlanNeedingMoreTests(minTestGames, winLossRecord -> true);
     }

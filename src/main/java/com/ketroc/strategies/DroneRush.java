@@ -63,7 +63,7 @@ public class DroneRush {
                     if (droneList == null) {
                         droneList = UnitUtils.getUnitsNearbyOfType(Alliance.SELF, Units.ZERG_DRONE, PosConstants.baseLocations.get(0), 20);
                     }
-                    if (PosConstants.MAP.equals(MapNames.PILLARS_OF_GOLD) || PosConstants.MAP.equals(MapNames.PILLARS_OF_GOLD505)) { //no cluster available
+                    if (PosConstants.MAP.equals(MapNames.PILLARS_OF_GOLD)) { //no cluster available
                         noTriangleRush();
                     }
                     else if (clusterTriangleNode(PosConstants.myMineralTriangle, true)) {

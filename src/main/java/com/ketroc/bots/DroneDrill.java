@@ -57,16 +57,12 @@ public class DroneDrill extends Bot {
 
             Launcher.STEP_SIZE = (Launcher.isRealTime) ? 4 : 2;
 
-            //set map
-            PosConstants.MAP = OBS.getGameInfo().getMapName();
-
             //set enemy race
             PosConstants.opponentRace = OBS.getGameInfo().getPlayersInfo().stream()
                     .filter(playerInfo -> playerInfo.getPlayerId() != OBS.getPlayerId())
                     .findFirst()
                     .get()
                     .getRequestedRace();
-
 
             //get map, get hardcoded map locations
             PosConstants.onGameStart();
@@ -136,7 +132,7 @@ public class DroneDrill extends Bot {
                 curMinerals = OBS.getMinerals();
                 curGas = OBS.getVespene();
                 larvaList = UnitUtils.myUnitsOfType(Units.ZERG_LARVA);
-                if (PosConstants.MAP.equals(MapNames.PILLARS_OF_GOLD) || PosConstants.MAP.equals(MapNames.PILLARS_OF_GOLD505)) { //no cluster available
+                if (PosConstants.MAP.equals(MapNames.PILLARS_OF_GOLD)) { //no cluster available
                     droneRushBuildStep = -1;
                     mutaRushBuild();
                 }

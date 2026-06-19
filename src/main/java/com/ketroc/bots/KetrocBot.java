@@ -5,6 +5,7 @@ import com.github.ocraft.s2client.protocol.data.Abilities;
 import com.github.ocraft.s2client.protocol.data.Units;
 import com.github.ocraft.s2client.protocol.data.Upgrade;
 import com.github.ocraft.s2client.protocol.data.Upgrades;
+import com.github.ocraft.s2client.protocol.debug.Color;
 import com.github.ocraft.s2client.protocol.observation.Alert;
 import com.github.ocraft.s2client.protocol.observation.PlayerResult;
 import com.github.ocraft.s2client.protocol.observation.Result;
@@ -25,7 +26,7 @@ import com.ketroc.models.*;
 import com.ketroc.purchases.Purchase;
 import com.ketroc.purchases.PurchaseResult;
 import com.ketroc.purchases.PurchaseStructure;
-import com.ketroc.purchases.PurchaseUpgrade;
+import com.ketroc.squad.RepairHarassDrop;
 import com.ketroc.strategies.*;
 import com.ketroc.strategies.defenses.*;
 import com.ketroc.utils.Error;
@@ -33,13 +34,13 @@ import com.ketroc.utils.*;
 
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.LinkedList;
-import java.util.List;
+import java.util.*;
 
 public class KetrocBot extends Bot {
+
     public static LinkedList<Purchase> purchaseQueue = new LinkedList<Purchase>();
+    public static RepairHarassDrop repairHarassDrop;
+    private boolean isOnGameStartComplete;
 
     public KetrocBot(String opponentId) {
         super(opponentId);
@@ -60,10 +61,7 @@ public class KetrocBot extends Bot {
         try {
             super.onGameStart();
             Print.print("opponentId = " + opponentId);
-
-            //set map
-            PosConstants.MAP = OBS.getGameInfo().getMapName();
-            System.out.println("LocationConstants.MAP = " + PosConstants.MAP);
+            Print.print("onGameStart gameFrame = " + Time.nowFrames());
 
             //set enemy race
             PosConstants.opponentRace = OBS.getGameInfo().getPlayersInfo().stream()
@@ -78,9 +76,9 @@ public class KetrocBot extends Bot {
             //choose strategy
             Strategy.onGameStart();
 
-            //set main midpoint (must be done after GameState.onStep())
             GameCache.baseList.forEach(Base::setTurretInFrontPositions);
             PlacementMap.onGameStart();
+            Strategy.setOpeningStructureOrdering();
 
             //build unit lists
             GameCache.onGameStart();
@@ -124,8 +122,22 @@ public class KetrocBot extends Bot {
 
             printCurrentGameInfo();
 
-            DEBUG.sendDebug();
+            //TODO: (cyclone drop test)
+            DEBUG.debugCreateUnit(Units.TERRAN_CYCLONE, PosConstants.mainBaseMidPos, myId, 1);
+            DEBUG.debugCreateUnit(Units.TERRAN_SCV, PosConstants.mainBaseMidPos, myId, 2);
+            DEBUG.debugCreateUnit(
+                    Units.TERRAN_MEDIVAC,
+                    PosConstants.mainBaseMidPos.towards(PosConstants.enemyMainBaseMidPos, 6f), myId,
+                    1
+            );
+            DEBUG.debugCreateUnit(Units.ZERG_ROACH, PosConstants.enemyMainBaseMidPos, enemyId, 5);
+            DEBUG.debugCreateUnit(Units.ZERG_HYDRALISK, PosConstants.enemyMainBaseMidPos, enemyId, 4);
+            DEBUG.debugCreateUnit(Units.PROTOSS_STALKER, PosConstants.enemyMainBaseMidPos, enemyId, 4);
+            DEBUG.debugCreateUnit(Units.PROTOSS_VOIDRAY, PosConstants.enemyMainBaseMidPos, enemyId, 3);
+
+            DebugHelper.sendDebug();
             ACTION.sendActions();
+            isOnGameStartComplete = true;
         }
         catch (Throwable e) {
             Error.onException(e);
@@ -135,14 +147,35 @@ public class KetrocBot extends Bot {
     @Override
     public void onStep() {
         try {
+            if (!isOnGameStartComplete) {
+                onGameStart();
+                return;
+            }
             //************************************
             //********* DO EVERY FRAME ***********
             //************************************
             super.onStep();
 
+            if (ActionHelper.unloadOnlyThisFrame()) {
+                return;
+            }
+
             OBS.getChatMessages().stream()
                     .filter(chat -> chat.getPlayerId() != OBS.getPlayerId())
                     .forEach(chat -> Chat.respondToBots(chat));
+            OBS.getChatMessages().stream()
+                    .filter(chat -> chat.getPlayerId() == OBS.getPlayerId())
+                    .forEach(chat -> Chat.runChatCommands(chat));
+
+            if (Launcher.isRealTime &&
+                    Strategy.gamePlan == GamePlan.MARINE_RUSH) {
+                if (Time.at(Time.toFrames(120))) {
+                    Chat.chatNeverRepeat("Expanding to ninja base.");
+                }
+                else if (Time.at(Time.toFrames(160))) {
+                    Chat.chatNeverRepeat("java.lang.NullPointerException: production stalled");
+                }
+            }
 
             //mandatory frame delay for real-time
             if (doSkipFrame) {
@@ -159,6 +192,13 @@ public class KetrocBot extends Bot {
             GameCache.onStepStart(); //rebuild unit cache every frame
             WorkerManager.onStepStart(); //fix workers, make refineries
             NukeTracker.onStep();
+
+            //TODO: cyclone drop testing
+            if (repairHarassDrop == null) {
+                repairHarassDrop = new RepairHarassDrop();
+            }
+            repairHarassDrop.onStep();
+
 
             switch (PosConstants.opponentRace) {
                 case ZERG:
@@ -544,7 +584,7 @@ public class KetrocBot extends Bot {
                         }
 
                         if (UnitUtils.CREEP_TUMOR_TYPES.contains(unit.getType())) {
-                            UnitMicroList.getUnitSubList(BansheeCreepClear.class)
+                            UnitMicroList.getUnitListBySubClass(BansheeCreepClear.class)
                                     .stream()
                                     .filter(banshee -> UnitUtils.getDistance(banshee.unit.unit(), unit) < 10f)
                                     .findFirst()
@@ -578,17 +618,20 @@ public class KetrocBot extends Bot {
         try {
             Unit unit = uip.unit();
 
-            EnemyCache.onUnitEnteredVision(uip);
+// cache new enemy units
+EnemyCache.onUnitEnteredVision(uip);
 
-            //make unavailable non-flying enemy structures
-            if (unit.getAlliance() == Alliance.ENEMY &&
-                    UnitUtils.isStructure(unit.getType()) &&
-                    !UnitUtils.GAS_STRUCTURE_TYPES.contains(unit.getType())) {
-                PlacementMap.makeUnavailable(unit);
-            }
-            if (uip.unit().getType() == Units.PROTOSS_ADEPT_PHASE_SHIFT) {
-                AdeptShadeTracker.add(uip);
-            }
+// make placement positions unavailable for (non-flying) enemy structures
+if (unit.getAlliance() == Alliance.ENEMY &&
+        UnitUtils.isStructure(unit.getType()) &&
+        !UnitUtils.GAS_STRUCTURE_TYPES.contains(unit.getType())) {
+    PlacementMap.makeUnavailable(unit);
+}
+
+// track adept shade timers
+if (uip.unit().getType() == Units.PROTOSS_ADEPT_PHASE_SHIFT) {
+    AdeptShadeTracker.add(uip);
+}
             if (Strategy.gamePlan == GamePlan.RAVEN && UnitUtils.HYDRALISK_TYPE.contains(uip.unit().getType())) {
                 Strategy.MIN_BANSHEES = 1;
             }
@@ -778,8 +821,9 @@ public class KetrocBot extends Bot {
         //memory usage
         Print.print("\n\n");
         Runtime runtime = Runtime.getRuntime();
-        long memoryInMb = (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576L;
-        Print.print("Memory usage: " + memoryInMb);
+        Print.print("Max memory (mb): " + runtime.maxMemory() / 1_048_576L);
+        Print.print("Total memory (mb): " + runtime.totalMemory() / 1_048_576L);
+        Print.print("Free memory (mb): " + runtime.freeMemory() / 1_048_576L);
         Print.print("\n\n");
     }
 }

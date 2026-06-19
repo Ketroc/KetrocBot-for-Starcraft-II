@@ -43,7 +43,7 @@ public class BansheeCreepClear extends Banshee {
         }
 
         //if away from raven, then ravenPos
-        Point2d ravenPos = UnitMicroList.getUnitSubList(RavenCreepClear.class).stream()
+        Point2d ravenPos = UnitMicroList.getUnitListBySubClass(RavenCreepClear.class).stream()
                 .findFirst()
                 .map(raven -> raven.unit.unit().getPosition().toPoint2d())
                 .filter(pos -> UnitUtils.getDistance(unit.unit(), pos) > 5)

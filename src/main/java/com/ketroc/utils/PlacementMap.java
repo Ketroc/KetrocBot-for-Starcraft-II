@@ -1,6 +1,7 @@
 package com.ketroc.utils;
 
 import com.github.ocraft.s2client.bot.gateway.UnitInPool;
+import com.github.ocraft.s2client.protocol.data.Abilities;
 import com.github.ocraft.s2client.protocol.data.Units;
 import com.github.ocraft.s2client.protocol.debug.Color;
 import com.github.ocraft.s2client.protocol.game.Race;
@@ -200,6 +201,12 @@ public class PlacementMap {
         for (int i = PosConstants._3x3AddonPosList.size() - 1; i >= 0; i--) {
             Point2d starportPos = PosConstants._3x3AddonPosList.get(i);
             Point2d aboveStarportPos = starportPos.add(0, 3);
+            Point2d ccPos = starportPos.add(1, 1);
+
+            //continue if not a valid cc pos
+            if (!Bot.QUERY.placement(Abilities.BUILD_COMMAND_CENTER, ccPos)) {
+                continue;
+            }
             if (PosConstants._3x3AddonPosList.contains(aboveStarportPos)) {
                 PosConstants._3x3AddonPosList.remove(starportPos);
                 PosConstants._3x3AddonPosList.remove(aboveStarportPos);
@@ -207,7 +214,6 @@ public class PlacementMap {
                 makeAvailable(Units.TERRAN_TECHLAB, starportPos.add(2.5f, -0.5f));
                 makeAvailable(Units.TERRAN_STARPORT, aboveStarportPos);
                 makeAvailable(Units.TERRAN_TECHLAB, aboveStarportPos.add(2.5f, -0.5f));
-                Point2d ccPos = starportPos.add(1, 1);
                 PosConstants.addMacroOcPos(ccPos);
                 makeUnavailable(Units.TERRAN_COMMAND_CENTER, ccPos);
                 return;
@@ -255,11 +261,6 @@ public class PlacementMap {
 
         //remove all base CC positions from to placement grid
         PosConstants.baseLocations.forEach(ccPos -> makeUnavailable5x5(ccPos));
-
-        //remove expansion base turrets TODO: can't work cuz order must be: build placement map, then Base.onGameStart, then this code
-//        GameCache.baseList.stream()
-//                .flatMap(base -> base.getInFrontPositions().stream())
-//                .forEach(p -> makeUnavailable2x2(p.getPos()));
 
         //visualize initial placementMap without structure positions removed
         DebugHelper.drawBox(PosConstants.myRampPos, Color.RED, 0.3f);
@@ -753,6 +754,13 @@ public class PlacementMap {
             Point2d botStarportPos = PosConstants._3x3AddonPosList.get(i);
             Point2d midStarportPos = botStarportPos.add(0, 3);
             Point2d topStarportPos = botStarportPos.add(0, 6);
+            Point2d topCcPos = topStarportPos.add(1, -1);
+            Point2d botCcPos = topCcPos.add(0, -5);
+
+            //continue if not a valid cc pos
+            if (!Bot.QUERY.placement(Abilities.BUILD_COMMAND_CENTER, topCcPos) || !Bot.QUERY.placement(Abilities.BUILD_COMMAND_CENTER, botCcPos)) {
+                continue;
+            }
 
             //skip because: there aren't 3 stacked starports
             if (!midStarportPos.equals(PosConstants._3x3AddonPosList.get(i - 1)) ||
@@ -769,8 +777,6 @@ public class PlacementMap {
             makeAvailable(Units.TERRAN_TECHLAB, topStarportPos.add(2.5f, -0.5f));
 
             //skip because: 2 CCs don't fit
-            Point2d topCcPos = topStarportPos.add(1, -1);
-            Point2d botCcPos = topCcPos.add(0, -5);
             if (!canFitPathingShape(topCcPos, _5x5_SHAPE) || !canFitPathingShape(botCcPos, _5x5_SHAPE)) {
                 makeUnavailable(Units.TERRAN_STARPORT, botStarportPos);
                 makeUnavailable(Units.TERRAN_TECHLAB, botStarportPos.add(2.5f, -0.5f));
@@ -792,7 +798,7 @@ public class PlacementMap {
             i -= 2;
 
             //exit if starport:cc ratio is good enough
-            if (PosConstants._3x3AddonPosList.size() < 20 &&
+            if (PosConstants._3x3AddonPosList.size() < 18 &&
                     PosConstants.MACRO_OCS.size()*2 + 3 >= PosConstants._3x3AddonPosList.size()) {
                 return;
             }
@@ -807,6 +813,10 @@ public class PlacementMap {
             makeAvailable(Units.TERRAN_TECHLAB, starportPos.add(2.5f, -0.5f));
             Point2d ccPos = starportPos.add(1, -1);
             if (canFitPathingShape(ccPos, _5x5_SHAPE)) {
+                //continue if not a valid cc pos
+                if (!Bot.QUERY.placement(Abilities.BUILD_COMMAND_CENTER, ccPos)) {
+                    continue;
+                }
                 _5x5PosList.add(ccPos);
                 PosConstants._3x3AddonPosList.remove(i--);
                 makeUnavailable(Units.TERRAN_COMMAND_CENTER, ccPos);
@@ -912,6 +922,8 @@ public class PlacementMap {
         }
         List<Point2d> rampPosList = getHighGroundRampBorderPosList();
         //hack for terrain height tiles on NE-to-SW shaped main ramps
+        rampPosList.forEach(p -> DebugHelper.drawBox(p, Color.RED, 0.5f));
+        DebugHelper.sendDebug();
         if (rampPosList.size() == 3) {
             rampPosList.add(
                     rampPosList.stream()
@@ -945,8 +957,8 @@ public class PlacementMap {
         PosConstants.WALL_2x2 = get2x2Pos(closePos, midPos);
         PosConstants.MID_WALL_2x2 = getMid2x2Pos(closePos, midPos);
         PosConstants.MID_WALL_3x3 = getMid3x3Pos(closePos, midPos);
-        PosConstants._3x3Structures.add(PosConstants.MID_WALL_3x3);
         PosConstants._3x3Structures.add(PosConstants.WALL_3x3);
+        PosConstants._3x3Structures.add(PosConstants.MID_WALL_3x3);
         PosConstants.extraDepots.add(PosConstants.WALL_2x2);
         PosConstants.extraDepots.add(PosConstants.MID_WALL_2x2);
         PosConstants.insideMainWall = Position.towards(

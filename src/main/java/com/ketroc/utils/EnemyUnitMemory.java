@@ -41,7 +41,7 @@ public class EnemyUnitMemory {
                 .forEach(u -> {
                     if (enemyUnitMemory.stream().anyMatch(enemy -> enemy.getTag().equals(u.getTag()))) {
                         //TODO: delete - for testing
-                        System.out.println("duplicate memory unit added.");
+                        Chat.tag("duplicate memory unit added.");
                     }
                     enemyUnitMemory.add(u);
                 });

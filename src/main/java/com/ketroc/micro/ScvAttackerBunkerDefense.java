@@ -5,7 +5,6 @@ import com.github.ocraft.s2client.protocol.data.Units;
 import com.github.ocraft.s2client.protocol.unit.Unit;
 import com.ketroc.utils.PosConstants;
 import com.ketroc.utils.UnitUtils;
-import io.reactivex.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.Set;
@@ -13,7 +12,6 @@ import java.util.Set;
 public class ScvAttackerBunkerDefense extends ScvAttacker {
     public static final Set<Units> ENEMY_TYPES = Set.of(Units.TERRAN_MARINE, Units.TERRAN_MARAUDER, Units.TERRAN_SCV, Units.TERRAN_BUNKER);
 
-    @Nullable
     private UnitInPool targetUip;
 
     public ScvAttackerBunkerDefense(Unit unit) {
@@ -50,7 +48,6 @@ public class ScvAttackerBunkerDefense extends ScvAttacker {
         return (targetUip != null) ? targetUip : super.selectTarget();
     }
 
-    @Nullable
     public UnitInPool getProxyBunkerPriorityTarget() {
         return UnitUtils.getVisibleEnemyUnitsOfType(ENEMY_TYPES).stream()
                 .filter(u -> UnitUtils.getDistance(u.unit(), PosConstants.BUNKER_NATURAL) < 15 ||

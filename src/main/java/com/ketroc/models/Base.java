@@ -172,7 +172,7 @@ public class Base {
     }
 
     public int numScvRepairers() {
-        return (int) UnitMicroList.getUnitSubList(ScvRepairBay.class).stream()
+        return (int) UnitMicroList.getUnitListBySubClass(ScvRepairBay.class).stream()
                 .filter(scvRepairBay -> UnitUtils.getDistance(scvRepairBay.unit.unit(), ccPos) < 9)
                 .count();
     }
@@ -256,7 +256,7 @@ public class Base {
             Set<Unit> repairBayTargets = getRepairBayTargets();
             if (!repairBayTargets.isEmpty()) {
                 Point2d repairBayPos = inFrontPos();
-                int numRepairScvs = (int) UnitMicroList.getUnitSubList(ScvRepairBay.class).stream()
+                int numRepairScvs = (int) UnitMicroList.getUnitListBySubClass(ScvRepairBay.class).stream()
                         .filter(repairBayScv -> repairBayScv.repairBayPos.equals(repairBayPos))
                         .count();
                 List<UnitInPool> availableMineralScvs = getAvailableMineralScvs();
@@ -704,6 +704,7 @@ public class Base {
         return getMineralPatches().stream()
                 .flatMap(mineralPatch -> mineralPatch.getScvs().stream())
                 .filter(scvFilter)
+                .filter(scv -> BasePathing.isPathSafe(scv.unit(), targetPos))
                 .min(Comparator.comparing(scv -> UnitUtils.getDistance(scv.unit(), targetPos) +
                         (UnitUtils.isCarryingResources(scv.unit()) ? 100 : 0)));
     }
@@ -1031,6 +1032,7 @@ public class Base {
         Base nextBase = GameCache.baseList.stream()
                 .filter(base -> !base.isReadyForMining() && !base.isEnemyBase && !base.isDriedUp &&
                         base.numMineralScvs() < base.mineralPatches.size() * 5)
+                .filter(base -> BasePathing.isPathSafe(scv.unit(), base.getCcPos()))
                 .findFirst()
                 .orElse(null);
         if (nextBase != null) {
@@ -1106,15 +1108,16 @@ public class Base {
                 .collect(Collectors.toList());
     }
 
-    public static MineralPatch getBestUnderSaturatedMineral(Point2d pos) {
+    public static MineralPatch getBestUnderSaturatedMineral(Point2d scvPos) {
         return GameCache.baseList.stream()
                 .filter(Base::isReadyForMining)
+                .filter(base -> BasePathing.isPathSafe(base.getCcPos(), scvPos))
                 .flatMap(base -> base.mineralPatches.stream())
                 .filter(mineralPatch -> mineralPatch.getScvs().size() < 2)
                 .min(Comparator.comparing(mineralPatch ->
-                        mineralPatch.getByNodePos().distance(pos) -
-                        (mineralPatch.isClosePatch() ? 500 : 0) -
-                        mineralPatch.getNode().getMineralContents().orElse(500) / 2)
+                        mineralPatch.getByNodePos().distance(scvPos) -
+                        (mineralPatch.isClosePatch() ? 125 : 0) -
+                        mineralPatch.getNode().getMineralContents().orElse(500) / 8)
                 )
                 .orElse(null);
     }
@@ -1192,6 +1195,7 @@ public class Base {
     public static int numMineralScvsFromSoftSaturation() {
         return GameCache.baseList.stream()
                 .filter(Base::isReadyForMining)
+                .filter(base -> !base.isUnderAttack())
                 .flatMap(base -> base.mineralPatches.stream())
                 .mapToInt(mineralPatch -> Math.max(0, 2 - mineralPatch.getScvs().size()))
                 .sum();
@@ -1208,6 +1212,7 @@ public class Base {
     public static int numGasScvsFromDesiredSaturation() {
         return GameCache.baseList.stream()
                 .filter(Base::isReadyForMining)
+                .filter(base -> !base.isUnderAttack())
                 .flatMap(base -> base.gases.stream())
                 .filter(Gas::isReadyForMining)
                 .mapToInt(gas -> Math.max(0, WorkerManager.numScvsPerGas - gas.getScvs().size()))

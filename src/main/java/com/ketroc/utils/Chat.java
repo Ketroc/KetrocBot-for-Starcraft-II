@@ -162,4 +162,21 @@ public class Chat {
     private static ActionChat.Channel getPublicChannel() {
         return Launcher.isRealTime ? ActionChat.Channel.TEAM : ActionChat.Channel.BROADCAST;
     }
+
+    public static void runChatCommands(ChatReceived chat) {
+        String[] splitChat = chat.getMessage().toUpperCase().split(":");
+        if (splitChat.length < 2) {
+            return;
+        }
+        switch (splitChat[0]) {
+            case "DELAY", "D" -> {
+                try {
+                    Bot.sleepTime = Integer.parseInt(splitChat[1]);
+                }
+                catch (NumberFormatException e) {
+                    //invalid number
+                }
+            }
+        }
+    }
 }

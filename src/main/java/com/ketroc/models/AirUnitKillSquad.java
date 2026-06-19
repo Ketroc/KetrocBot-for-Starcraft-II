@@ -6,12 +6,15 @@ import com.github.ocraft.s2client.protocol.data.Units;
 import com.github.ocraft.s2client.protocol.spatial.Point2d;
 import com.github.ocraft.s2client.protocol.unit.CloakState;
 import com.github.ocraft.s2client.protocol.unit.Tag;
+import com.ketroc.bots.KetrocBot;
 import com.ketroc.gamestate.GameCache;
 import com.ketroc.geometry.Position;
 import com.ketroc.managers.ArmyManager;
 import com.ketroc.micro.BasicUnitMicro;
 import com.ketroc.micro.MicroPriority;
 import com.ketroc.micro.VikingChaser;
+import com.ketroc.purchases.Purchase;
+import com.ketroc.purchases.PurchaseUnit;
 import com.ketroc.utils.*;
 
 import java.util.ArrayList;
@@ -19,7 +22,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
-//banshee, overlord/seer, observer,
+// used to clear banshee, overlord/seer, observer, etc
 public class AirUnitKillSquad {
     public static final int MAX_THREAT = 1;
 
@@ -134,6 +137,15 @@ public class AirUnitKillSquad {
         //add new vikings
         if (vikings.size() < numVikingsRequired()) {
             addViking();
+            conditionalVikingPurchase();
+        }
+    }
+
+    private void conditionalVikingPurchase() {
+        if (Purchase.isBuildOrderComplete() &&
+                UnitUtils.numMyUnits(UnitUtils.VIKING_TYPE, true) < 1 &&
+                !Purchase.isUnitQueued(Units.TERRAN_VIKING_FIGHTER)) {
+            KetrocBot.purchaseQueue.add(new PurchaseUnit(Units.TERRAN_VIKING_FIGHTER));
         }
     }
 
@@ -169,15 +181,15 @@ public class AirUnitKillSquad {
         vikings.forEach(vikingChaser -> Ignored.remove(vikingChaser.unit.getTag()));
     }
 
-    //cancel killsquad is target is dead, in fog (for over 4s), or protected from vikings
+    //cancel killsquad if target is dead, in fog (for over 4s), or protected from vikings
     private boolean shouldCancelKillSquad() {
         return !targetUnit.isAlive() ||
                 targetUnit.getLastSeenGameLoop() + 96 <= Time.nowFrames() ||
-                (!vikings.isEmpty() && vikings.stream()
-                        .allMatch(viking -> InfluenceMaps.getValue(
+                vikings.stream()
+                        .noneMatch(viking -> InfluenceMaps.getValue(
                                 InfluenceMaps.pointThreatToAirValue,
                                 Position.towards(targetUnit.unit(), viking.unit.unit(), 9)
-                        ) >= MAX_THREAT));
+                        ) < MAX_THREAT);
     }
 
 
@@ -216,7 +228,8 @@ public class AirUnitKillSquad {
     }
 
     public static boolean canAdd(UnitInPool newTarget) {
-        return GameCache.vikingList.size() >= numVikingsRequired((Units)newTarget.unit().getType()) &&
+        return (GameCache.vikingList.size() >= numVikingsRequired((Units)newTarget.unit().getType()) ||
+                newTarget.unit().getType() == Units.ZERG_OVERSEER) &&
                 !contains(newTarget.getTag());
     }
 

@@ -31,8 +31,9 @@ public class Strategy {
     public static boolean RANDOM_STRATEGY_SELECTION;
     public static boolean DO_WALL_NAT;
     public static boolean NO_UPGRADES;
+    public static boolean DO_OPPONENT_SPECIFIC_BUILDS;
 
-    public static final int NUM_OFFENSE_SCVS = 4;
+    public static int NUM_OFFENSE_SCVS = 4;
     public static int NUM_BASES_TO_OC = 1;
     public static boolean WALL_OFF_IMMEDIATELY;
     public static GamePlan gamePlan = GamePlan.NONE;
@@ -134,7 +135,6 @@ public class Strategy {
     }
 
     private static void getGameStrategyChoice() {
-        gamePlan = GamePlan.MASS_CYCLONE; //TODO delete
         setRaceStrategies();
         if (TOURNAMENT_MODE) {
             gamePlan = getTournamentGamePlan();
@@ -161,11 +161,16 @@ public class Strategy {
             DelayedChat.add("Strategy: " + gamePlan);
             Chat.tag(gamePlan.toString());
         }
-
+        else if (gamePlan == GamePlan.MARINE_RUSH && Launcher.isRealTime) {
+            DelayedChat.add("Strategy: 2-Base Turtle BC Build");
+        }
         applyOpponentSpecificTweaks();
-        setRampWall();
-        setReaperBlockWall();
-        setNatWall();
+    }
+
+    public static void setOpeningStructureOrdering() {
+        setRampWall(); // 3rd highest priority
+        setNatWall(); // 2nd highest priority
+        setReaperBlockWall(); // highest priority
     }
 
     private static void applyOpponentSpecificTweaks() {
@@ -234,13 +239,11 @@ public class Strategy {
                 BUILD_EXPANDS_IN_MAIN = true;
                 EXPAND_SLOWLY = true;
                 break;
-            case "496ce221-f561-42c3-af4b-d3da4490c46e": //RStrelok
-            case "10ecc3c36541ead": //RStrelok (LM)
-                BUILD_EXPANDS_IN_MAIN = true;
-                DO_DIVE_MOBILE_DETECTORS = false;
-                ENEMY_DOES_BANSHEE_HARASS = true;
-                //Switches.enemyCanProduceAir = true;
+            case "2557ad1d-ee42-4aaa-aa1b-1b46d31153d2": //BenBotBC
+                DO_BANSHEE_HARASS = false;
+                NO_RAMP_WALL = true;
                 break;
+
             case "81fa0acc-93ea-479c-9ba5-08ae63b9e3f5": //Micromachine
             case "ff9d6962-5b31-4dd0-9352-c8a157117dde": //MMTest
             case "1e0db23f174f455": //MM local
@@ -254,6 +257,7 @@ public class Strategy {
                 break;
             case "4fd044d8-909c-4624-bdf3-0378ea9c5ea1":
                 DO_BANSHEE_HARASS = false;
+                BuildManager.openingStarportUnits.remove(0);
                 break;
         }
     }
@@ -311,9 +315,16 @@ public class Strategy {
                 MAX_MARINES = Math.min(2, MAX_MARINES);
                 NUM_BASES_TO_OC = 2;
                 MIN_BANSHEES = 0;
+                DO_OFFENSIVE_TANKS = true;
+                NUM_OFFENSE_SCVS = 1;
                 DO_LEAVE_UP_BUNKER = true;
                 DO_USE_CYCLONES = true;
                 DO_DEFENSIVE_TANKS = false;
+                break;
+            case ONE_BASE_BANSHEE_CYCLONE:
+                useCyclonesAdjustments();
+                UpgradeManager.armoryUpgradeList = new ArrayList<>(UpgradeManager.mechThenAirUpgrades);
+                MAX_MARINES = 4;
                 break;
             case RAVEN:
                 massRavenStrategy();
@@ -334,7 +345,9 @@ public class Strategy {
     private static HashSet<GamePlan> getAvailableTvTGamePlans() {
         if (Launcher.isRealTime) { // TvT vs Humans
             HashSet<GamePlan> humansGamePlans = new HashSet<>(Set.of(
-                    GamePlan.MASS_CYCLONE
+                    GamePlan.MASS_CYCLONE,
+                    GamePlan.ONE_BASE_BANSHEE_CYCLONE,
+                    GamePlan.MARINE_RUSH
             ));
             return humansGamePlans;
 
@@ -367,7 +380,7 @@ public class Strategy {
 //            }
 //            return humansGamePlans;
         }
-        switch (Bot.opponentId) {
+        switch (DO_OPPONENT_SPECIFIC_BUILDS ? Bot.opponentId : "blah") {
 //            case "496ce221-f561-42c3-af4b-d3da4490c46e": //RStrelok
 //            case "f50a7f8d4d49792": //RStrelok (LM)
 //                return new HashSet<>(Set.of(
@@ -383,6 +396,10 @@ public class Strategy {
             case "81fa0acc-93ea-479c-9ba5-08ae63b9e3f5": //Micromachine
             case "ff9d6962-5b31-4dd0-9352-c8a157117dde": //MMTest
             case "1e0db23f174f455": //MM local
+                return new HashSet<>(Set.of(
+                        GamePlan.TANK_VIKING
+                ));
+            case "2557ad1d-ee42-4aaa-aa1b-1b46d31153d2": //BenBotBC
                 return new HashSet<>(Set.of(
                         GamePlan.TANK_VIKING
                 ));
@@ -403,8 +420,9 @@ public class Strategy {
                         GamePlan.ONE_BASE_TANK_VIKING,
                         GamePlan.BANSHEE_CYCLONE,
                         GamePlan.BANSHEE,
-                        //GamePlan.SCV_RUSH,
+                        GamePlan.SCV_RUSH,
                         GamePlan.TANK_VIKING,
+                        GamePlan.MASS_CYCLONE,
                         GamePlan.BUNKER_CONTAIN_STRONG,
                         GamePlan.RAVEN,
                         GamePlan.MARINE_RUSH,
@@ -417,7 +435,9 @@ public class Strategy {
     private static HashSet<GamePlan> getAvailableTvPGamePlans() {
         if (Launcher.isRealTime) { // TvP vs Humans
             HashSet<GamePlan> humansGamePlans = new HashSet<>(Set.of(
-                    GamePlan.BANSHEE_CYCLONE
+                    GamePlan.MASS_CYCLONE,
+                    GamePlan.ONE_BASE_BANSHEE_CYCLONE,
+                    GamePlan.MARINE_RUSH
             ));
             return humansGamePlans;
 
@@ -447,7 +467,7 @@ public class Strategy {
 ////            }
 //            return humansGamePlans;
         }
-        switch (Bot.opponentId) {
+        switch (DO_OPPONENT_SPECIFIC_BUILDS ? Bot.opponentId : "blah") {
             case "71089047-c9cc-42f9-8657-8bafa0df89a0": //NegativeZero
                 return new HashSet<>(Set.of(
                         GamePlan.BC_RUSH
@@ -470,7 +490,20 @@ public class Strategy {
 //                        GamePlan.BUNKER_CONTAIN_STRONG,
                         GamePlan.MECH_ALL_IN,
 //                        GamePlan.BANSHEE,
-//                        GamePlan.BANSHEE_CYCLONE,
+                        GamePlan.BANSHEE_CYCLONE
+//                        GamePlan.ONE_BASE_BANSHEE_CYCLONE
+//                        GamePlan.MARINE_RUSH,
+//                        GamePlan.SCV_RUSH,
+//                        GamePlan.BUNKER_CONTAIN_WEAK,
+//                        GamePlan.RAVEN
+                ));
+            case "7e234d60-12cf-46e0-ac7a-72e87f6edc53": //Zozo
+                return new HashSet<>(Set.of(
+//                        GamePlan.BC_RUSH,
+//                        GamePlan.BUNKER_CONTAIN_STRONG,
+                        GamePlan.MECH_ALL_IN,
+//                        GamePlan.BANSHEE,
+//                        GamePlan.BANSHEE_CYCLONE
                         GamePlan.ONE_BASE_BANSHEE_CYCLONE
 //                        GamePlan.MARINE_RUSH,
 //                        GamePlan.SCV_RUSH,
@@ -481,12 +514,13 @@ public class Strategy {
                 return new HashSet<>(Set.of(
                         GamePlan.BANSHEE,
                         GamePlan.BANSHEE_CYCLONE,
-//                        GamePlan.BC_RUSH,
+                        GamePlan.BC_RUSH,
                         GamePlan.ONE_BASE_BANSHEE_CYCLONE,
-//                        GamePlan.MARINE_RUSH,
-//                        GamePlan.SCV_RUSH,
-//                        GamePlan.BUNKER_CONTAIN_WEAK,
-//                        GamePlan.BUNKER_CONTAIN_STRONG,
+                        GamePlan.MASS_CYCLONE,
+                        GamePlan.MARINE_RUSH,
+                        GamePlan.SCV_RUSH,
+                        GamePlan.BUNKER_CONTAIN_WEAK,
+                        GamePlan.BUNKER_CONTAIN_STRONG,
                         GamePlan.MECH_ALL_IN,
                         GamePlan.RAVEN
                 ));
@@ -496,8 +530,9 @@ public class Strategy {
     private static HashSet<GamePlan> getAvailableTvZGamePlans() {
         if (Launcher.isRealTime) { // TvZ vs Humans
             HashSet<GamePlan> humansGamePlans = new HashSet<>(Set.of(
-                    GamePlan.BANSHEE_CYCLONE,
-                    GamePlan.BC_RUSH
+                    GamePlan.MASS_CYCLONE,
+                    GamePlan.ONE_BASE_BANSHEE_CYCLONE,
+                    GamePlan.MARINE_RUSH
             ));
             return humansGamePlans;
 
@@ -523,7 +558,7 @@ public class Strategy {
 ////            }
 //            return humansGamePlans;
         }
-        switch (Bot.opponentId) {
+        switch (DO_OPPONENT_SPECIFIC_BUILDS ? Bot.opponentId : "blah") {
             case "6bcce16a-8139-4dc0-8e72-b7ee8b3da1d8": //Eris
             case "5b5220da-cc18-4c2e-acdf-68752a3701c3": //ErisTest
                 if (PosConstants.MAP.contains("Royal")) {
@@ -561,8 +596,9 @@ public class Strategy {
                         GamePlan.MASS_MINE_OPENER,
                         GamePlan.BC_RUSH,
                         GamePlan.BANSHEE_CYCLONE,
+                        GamePlan.MASS_CYCLONE,
                         GamePlan.MARINE_RUSH,
-//                        GamePlan.SCV_RUSH,
+                        GamePlan.SCV_RUSH,
                         GamePlan.BUNKER_CONTAIN_WEAK,
                         GamePlan.RAVEN, //TODO: add BC_MACRO
                         GamePlan.RAVEN_CYCLONE,
@@ -607,6 +643,8 @@ public class Strategy {
                 UpgradeManager.armoryUpgradeList = new ArrayList<>(UpgradeManager.mechUpgrades);
                 MAX_MARINES = Math.min(2, MAX_MARINES);
                 MIN_BANSHEES = 0;
+                DO_OFFENSIVE_TANKS = true;
+                NUM_OFFENSE_SCVS = 1;
                 NUM_BASES_TO_OC = 2;
                 DO_LEAVE_UP_BUNKER = true;
                 DO_USE_CYCLONES = true;
@@ -685,11 +723,12 @@ public class Strategy {
                 NUM_BASES_TO_OC = 2;
                 BUILD_EXPANDS_IN_MAIN = true;
                 PRIORITIZE_EXPANDING = true;
-                DO_BANSHEE_HARASS = false; //TODO: remove me
                 break;
             case MASS_CYCLONE:
                 UpgradeManager.armoryUpgradeList = new ArrayList<>(UpgradeManager.mechUpgrades);
                 MAX_MARINES = Math.min(2, MAX_MARINES);
+                DO_OFFENSIVE_TANKS = true;
+                NUM_OFFENSE_SCVS = 1;
                 MIN_BANSHEES = 0;
                 NUM_BASES_TO_OC = 2;
                 DO_LEAVE_UP_BUNKER = true;
@@ -1031,25 +1070,6 @@ public class Strategy {
         if (PosConstants.opponentRace == Race.TERRAN && gamePlan != GamePlan.MARINE_RUSH) {
             PosConstants.extraDepots.addAll(0, PosConstants.reaperBlockDepots);
             PosConstants._3x3Structures.addAll(0, PosConstants.reaperBlock3x3s);
-
-            //decide if middle structure in wall is a depot or barracks
-            if (!PosConstants.reaperBlock3x3s.isEmpty()) {
-                PosConstants._3x3Structures.remove(PosConstants.MID_WALL_3x3);
-            }
-            else {
-                PosConstants.extraDepots.remove(PosConstants.MID_WALL_2x2);
-            }
-        }
-        else {
-            if (gamePlan == GamePlan.ONE_BASE_BANSHEE_CYCLONE ||
-                    gamePlan == GamePlan.MARINE_RUSH ||
-                    gamePlan == GamePlan.MECH_ALL_IN ||
-                    Strategy.NUM_BASES_TO_OC > 1) {
-                PosConstants._3x3Structures.remove(PosConstants.MID_WALL_3x3);
-            }
-            else {
-                PosConstants.extraDepots.remove(PosConstants.MID_WALL_2x2);
-            }
         }
     }
 
@@ -1084,7 +1104,24 @@ public class Strategy {
     }
 
     public static GamePlan selectStrategy(Set<GamePlan> gamePlans) {
+        if (PosConstants.proxyBunkerPos2 == null) {
+            gamePlans.remove(GamePlan.BUNKER_CONTAIN_STRONG);
+        }
+        if (PosConstants.proxyBunkerPos == null) {
+            gamePlans.remove(GamePlan.BUNKER_CONTAIN_WEAK);
+        }
+        if (PosConstants.myMineralTriangle == null
+                || PosConstants.myMineralTriangle.getMiddle() == null
+                || PosConstants.myMineralTriangle.getInner() == null
+                || PosConstants.myMineralTriangle.getOuter() == null) {
+            gamePlans.remove(GamePlan.SCV_RUSH);
+        }
         if (RANDOM_STRATEGY_SELECTION || Launcher.isRealTime) {
+            //remove marine all-in if already used (specific 1-timer vs humans)
+            Opponent opponentRecords = JsonUtil.getOpponentRecords();
+            if (Launcher.isRealTime && opponentRecords.getStrategyWinRates().stream().anyMatch(winLossRecord -> winLossRecord.getGamePlan() == GamePlan.MARINE_RUSH)) {
+                gamePlans.remove(GamePlan.MARINE_RUSH);
+            }
             return gamePlans.stream()
                     .skip(new Random().nextInt(gamePlans.size()))
                     .findFirst()

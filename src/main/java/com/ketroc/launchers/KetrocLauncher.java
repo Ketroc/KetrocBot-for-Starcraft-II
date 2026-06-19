@@ -2,23 +2,21 @@ package com.ketroc.launchers;
 
 import com.github.ocraft.s2client.bot.S2Coordinator;
 import com.github.ocraft.s2client.protocol.Defaults;
+import com.github.ocraft.s2client.protocol.data.Abilities;
 import com.github.ocraft.s2client.protocol.data.Units;
 import com.github.ocraft.s2client.protocol.game.AiBuild;
 import com.github.ocraft.s2client.protocol.game.Difficulty;
 import com.github.ocraft.s2client.protocol.game.LocalMap;
 import com.github.ocraft.s2client.protocol.game.Race;
+import com.github.ocraft.s2client.protocol.spatial.Size2dI;
+import com.github.ocraft.s2client.protocol.spatial.SpatialCameraSetup;
 import com.ketroc.bots.KetrocBot;
-import com.ketroc.bots.WorkerAMoveBot;
-import com.ketroc.managers.BuildManager;
+import com.ketroc.bots.Nothing;
 import com.ketroc.strategies.GamePlan;
 import com.ketroc.strategies.Strategy;
 import com.ketroc.utils.DebugHelper;
 
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Stream;
 
 public class KetrocLauncher {
     public static void main(String[] args) {
@@ -27,39 +25,61 @@ public class KetrocLauncher {
             e.printStackTrace();
         });
 
-        DebugHelper.doTestingSpawns = true;
+        DebugHelper.doTestingSpawns = false;
         DebugHelper.isDebugOn = true;
         Launcher.isRealTime = false;
         Launcher.STEP_SIZE = 2;
         Race oppRace = Race.ZERG;
-        Difficulty oppDiff = Difficulty.CHEAT_INSANE;
+        Difficulty oppDiff = Difficulty.HARD;
         AiBuild oppBuild = AiBuild.MACRO;
-        Strategy.gamePlan = GamePlan.MASS_CYCLONE;
-
+        //Strategy.gamePlan = GamePlan.BANSHEE;
+        Strategy.DO_BANSHEE_HARASS = true;
+        Strategy.BUILD_EXPANDS_IN_MAIN = true;
         S2Coordinator s2Coordinator = S2Coordinator.setup()
                 .loadSettings(args)
                 .setRealtime(Launcher.isRealTime)
-                .setFeatureLayers(Defaults.defaultSpatialSetup())
+//                .setFeatureLayers(Defaults.defaultSpatialSetup())
+                .setFeatureLayers(
+                        SpatialCameraSetup.spatialSetup()
+                                .width(10f)
+                                .resolution(Size2dI.of(128, 128))
+                                .minimap(Size2dI.of(16, 16))
+                                .allowCheatingLayers(false)
+                                .cropToPlayableArea(true)
+                                .build()
+                )
+                .setRawAffectsSelection(true)
                 .setMultithreaded(true)
-                .setWindowLocation(2549, 480)
-                .setWindowSize(1211, 800)
+                .setWindowLocation(1, 1)
+                .setWindowSize(1555, 438)
                 .setNeedsSupportDir(true)
                 .setShowCloaked(true)
                 .setStepSize(Launcher.STEP_SIZE)
                 .setShowBurrowed(true)
-                .setRawAffectsSelection(true)
                 .setTimeoutMS(10 * 60000) //10min
-                .setProcessPath(Paths.get("C:\\Program Files (x86)\\StarCraft II\\Versions\\Base75689\\SC2_x64.exe"))
+//                .setProcessPath(Paths.get("C:\\Program Files (x86)\\StarCraft II\\Versions\\Base75689\\SC2.exe"))
                 .setParticipants(
 //                        S2Coordinator.createParticipant(Race.TERRAN, new EnemyDebugTestBot()),
                         S2Coordinator.createParticipant(Race.TERRAN, new KetrocBot("")),
-                        S2Coordinator.createComputer(oppRace, oppDiff, oppBuild))
-//                        S2Coordinator.createParticipant(Race.PROTOSS, new WorkerAMoveBot()))
-//                        S2Coordinator.createParticipant(Race.TERRAN, new KetrocBot("")))
+//                        S2Coordinator.createParticipant(Race.PROTOSS, new Nothing())
+//                        S2Coordinator.createComputer(oppRace, oppDiff, oppBuild),
+//                        S2Coordinator.createComputer(oppRace, oppDiff, oppBuild),
+                        S2Coordinator.createComputer(oppRace, oppDiff, oppBuild)
+//                        S2Coordinator.createParticipant(Race.TERRAN, new KetrocBot(""))
+                )
                 .launchStarcraft()
 
+//                .startGame(LocalMap.of(Paths.get("Ephemeron-1vs3-AIE_Insane.SC2Map")));
 
-                .startGame(LocalMap.of(Paths.get("AncientCisternLE.SC2Map")));
+               .startGame(LocalMap.of(Paths.get("PersephoneAIE_v4.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("PylonAIE_v4.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("TorchesAIE_v4.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("LeyLinesAIE_v3.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("UltraloveAIE_v2.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("MagannathaAIE_v2.SC2Map")));
+
+
+//                .startGame(LocalMap.of(Paths.get("AncientCisternLE.SC2Map")));
 //                .startGame(LocalMap.of(Paths.get("DragonScalesAIE.SC2Map")));
 //                .startGame(LocalMap.of(Paths.get("GoldenauraAIE.SC2Map")));
 //                .startGame(LocalMap.of(Paths.get("GresvanAIE.SC2Map")));
@@ -118,6 +138,5 @@ public class KetrocLauncher {
 
         }
         s2Coordinator.quit();
-
     }
 }

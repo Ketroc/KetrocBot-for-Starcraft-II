@@ -9,7 +9,6 @@ import com.ketroc.managers.WorkerManager;
 import com.ketroc.models.Base;
 import com.ketroc.utils.ActionHelper;
 import com.ketroc.utils.UnitUtils;
-import io.vertx.codegen.annotations.Nullable;
 
 /*
     This scv object will attack a target until it dies or flees the main&nat area
@@ -92,13 +91,12 @@ public class ScvAttackTarget extends Scv {
         }
     }
 
-    @Nullable
     private static UnitInPool getNewScv(Point2d targetPos) {
         return WorkerManager.getScv(targetPos, scv -> scv.unit().getHealth().orElse(0f) > 40);
     }
 
     public static boolean contains(Tag targetTag) {
-        return UnitMicroList.getUnitSubList(ScvAttackTarget.class).stream()
+        return UnitMicroList.getUnitListBySubClass(ScvAttackTarget.class).stream()
                 .anyMatch(scvAttackTarget -> scvAttackTarget.targetUnit != null && scvAttackTarget.targetUnit.getTag().equals(targetTag));
     }
 

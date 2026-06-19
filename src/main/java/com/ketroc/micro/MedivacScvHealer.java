@@ -22,11 +22,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public class MedivacScvHealer extends BasicUnitMicro {
+public class MedivacScvHealer extends Medivac {
     private static Set<Units> FRIENDLY_AA_TYPES =
             Set.of(Units.TERRAN_CYCLONE, Units.TERRAN_VIKING_FIGHTER, Units.TERRAN_MISSILE_TURRET, Units.TERRAN_GHOST);
     private UnitInPool targetUip;
-    private float prevStepHealth = 150f;
 
     public MedivacScvHealer(Unit unit, Point2d targetPos) {
         super(unit, targetPos, MicroPriority.SURVIVAL);
@@ -89,7 +88,7 @@ public class MedivacScvHealer extends BasicUnitMicro {
         }
 
         //continue healing if not taking damage
-        if (UnitUtils.getOrder(unit.unit()) == Abilities.EFFECT_HEAL && unit.unit().getHealth().orElse(0f) == prevStepHealth) {
+        if (UnitUtils.getOrder(unit.unit()) == Abilities.EFFECT_HEAL && !isTakingDamage()) {
             return;
         }
 
@@ -135,13 +134,11 @@ public class MedivacScvHealer extends BasicUnitMicro {
         }
 
         //boost out of danger
-        else if (canBoost() && InfluenceMaps.getValue(InfluenceMaps.pointDamageToAirValue, unit.unit().getPosition().toPoint2d()) * 2 >=
-                unit.unit().getHealth().orElse(0f)) {
-            castBoost();
+        else {
+            doBoostFromDanger();
         }
 
         super.onStep();
-        prevStepHealth = unit.unit().getHealth().orElse(0f);
     }
 
     @Override
@@ -159,20 +156,8 @@ public class MedivacScvHealer extends BasicUnitMicro {
     @Override
     public void onArrival() { }
 
-    private void castBoost() {
-        ActionHelper.unitCommand(unit.unit(), Abilities.EFFECT_MEDIVAC_IGNITE_AFTERBURNERS, false);
-    }
-
-    private boolean canBoost() {
-        return MyUnitAbilities.isAbilityAvailable(unit.unit(), Abilities.EFFECT_MEDIVAC_IGNITE_AFTERBURNERS);
-    }
-
-    private boolean canHeal() {
-        return unit.unit().getEnergy().orElse(0f) >= 5 && UnitUtils.canCast(unit.unit());
-    }
-
     public Set<Tag> getOtherMedivacTargets() {
-        return UnitMicroList.getUnitSubList(MedivacScvHealer.class).stream()
+        return UnitMicroList.getUnitListBySubClass(MedivacScvHealer.class).stream()
                 .filter(medivac -> !medivac.equals(this))
                 .filter(medivac -> medivac.targetUip != null)
                 .map(medivac -> medivac.targetUip.getTag())

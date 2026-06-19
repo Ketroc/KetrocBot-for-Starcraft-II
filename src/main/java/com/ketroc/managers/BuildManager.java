@@ -250,10 +250,10 @@ public class BuildManager {
     }
 
     private static void getHurricaneThrusters_MassCyclone() {
-        //TODO: uncomment when hurricane thrusters are in framework
         if (UnitUtils.hasUpgrade(Upgrades.HURRICANE_THRUSTERS) ||
                 Purchase.isUpgradeQueued(Upgrades.HURRICANE_THRUSTERS) ||
-                !UnitUtils.canAfford(Upgrades.HURRICANE_THRUSTERS)) {
+                !UnitUtils.canAfford(Upgrades.HURRICANE_THRUSTERS) ||
+                GameCache.factoryList.stream().noneMatch(factory -> UnitUtils.hasAvailableTechLab(factory.unit()))) {
             return;
         }
         GameCache.factoryList.stream()
@@ -261,10 +261,9 @@ public class BuildManager {
                 .filter(factoryUip -> UnitUtils.getAddOn(factoryUip.unit()).get().unit().getBuildProgress() == 1)
                 .filter(factoryUip -> UnitUtils.getAddOn(factoryUip.unit()).get().unit().getOrders().isEmpty())
                 .findFirst()
-                .ifPresent(factoryUip -> {
-                    KetrocBot.purchaseQueue.add(new PurchaseUpgrade(Upgrades.HURRICANE_THRUSTERS, UnitUtils.getAddOn(factoryUip.unit()).get()));
-                    Cost.updateBank(Abilities.RESEARCH_HURRICANE_THRUSTERS);
-                });
+                .ifPresent(factoryUip ->
+                    KetrocBot.purchaseQueue.add(new PurchaseUpgrade(Upgrades.HURRICANE_THRUSTERS, UnitUtils.getAddOn(factoryUip.unit()).get()))
+                );
     }
 
     private static void upgradeYamato() {
@@ -348,7 +347,7 @@ public class BuildManager {
     }
 
     private static void trainFactoryUnits_MassCyclone() {
-        boolean doNeedFactoryTechLab = !Bot.OBS.getUpgrades().contains(Upgrades.Other.of(296)) &&
+        boolean doNeedFactoryTechLab = // !Bot.OBS.getUpgrades().contains(Upgrades.HURRICANE_THRUSTERS) && TODO: turn on when AIE maps fixed
                 !Purchase.isAddOnQueued(Abilities.BUILD_TECHLAB_FACTORY) &&
                 GameCache.factoryList.stream().anyMatch(factory -> UnitUtils.hasReactor(factory.unit())) &&
                 GameCache.factoryList.stream().noneMatch(factory -> UnitUtils.hasTechLab(factory.unit()));
@@ -608,9 +607,6 @@ public class BuildManager {
                     KetrocBot.purchaseQueue.add(new PurchaseStructure(Units.TERRAN_ENGINEERING_BAY));
                 }
                 KetrocBot.purchaseQueue.add(new PurchaseUpgrade(Upgrades.PERSONAL_CLOAKING));
-                if (PosConstants.opponentRace == Race.PROTOSS) {
-                    KetrocBot.purchaseQueue.add(new PurchaseUpgrade(Upgrades.ENHANCED_SHOCKWAVES));
-                }
             }
             return;
         }
@@ -862,7 +858,7 @@ public class BuildManager {
 
     private static boolean isCcNeededForExpansion() {
         //if safe and oversaturated
-        return !UnitUtils.isWallUnderAttack() && CannonRushDefense.isSafe && (
+        return !UnitUtils.isMainBaseWallUnderAttack() && CannonRushDefense.isSafe && (
                         WorkerManager.numScvsPerGas == 3 ||
                         Base.scvsReqForMyBases() < Math.min(Strategy.maxScvs, UnitUtils.numScvs(true) + 5)
                 );
@@ -935,7 +931,7 @@ public class BuildManager {
                 .findFirst().get().unit();
 
         // make marines if wall under attack
-        if (UnitUtils.isWallUnderAttack() || ArmyManager.isEnemyInMain()) {
+        if (UnitUtils.isMainBaseWallUnderAttack() || ArmyManager.isEnemyInMain()) {
             if (UnitUtils.canAfford(Units.TERRAN_MARINE, true)) {
                 ActionHelper.unitCommand(barracks, Abilities.TRAIN_MARINE, false);
                 Cost.updateBank(Units.TERRAN_MARINE);
@@ -1032,7 +1028,7 @@ public class BuildManager {
                     UnitUtils.numMyUnits(UnitUtils.WIDOW_MINE_TYPE, true) < 3) {
                 return Units.TERRAN_WIDOWMINE;
             }
-            int numTanks = UnitMicroList.getUnitSubList(TankOffense.class).size();
+            int numTanks = UnitMicroList.getUnitListBySubClass(TankOffense.class).size();
             int numCyclones = UnitUtils.numMyUnits(Units.TERRAN_CYCLONE, true);
             if (numCyclones + numTanks < 12 && UnitUtils.canAfford(Units.TERRAN_CYCLONE)) {
                 if (Launcher.isRealTime || numTanks * 2 >= numCyclones) {
@@ -1434,7 +1430,9 @@ public class BuildManager {
 
     private static Units chooseFactoryUnitMechAllIn() {
         if (GameCache.baseList.get(0).isUnderAttack() && UnitUtils.getEnemyUnitsOfType(Units.PROTOSS_STALKER).isEmpty()) {
-            return Units.TERRAN_HELLION;
+            return UnitUtils.canAfford(Units.TERRAN_CYCLONE, true)
+                    ? Units.TERRAN_CYCLONE
+                    : Units.TERRAN_HELLION;
         }
 
         //hellion when gas starved
@@ -1458,8 +1456,10 @@ public class BuildManager {
             return Units.TERRAN_THOR;
         }
 
-        //otherwise siege tank
-        return Units.TERRAN_SIEGE_TANK;
+        //otherwise siege tank or cyclone
+        return UnitUtils.numMyUnits(UnitUtils.SIEGE_TANK_TYPE, true) > 7
+                ? Units.TERRAN_CYCLONE
+                : Units.TERRAN_SIEGE_TANK;
     }
 
     private static void trainFactoryUnits_ForGhostHellbat() {
@@ -1835,9 +1835,12 @@ public class BuildManager {
         }
 
         if (GameCache.mineralBank > mineralsRequired && !Purchase.isStructureQueued(Units.TERRAN_COMMAND_CENTER) &&
-                (Base.numMyBases() < PosConstants.baseLocations.size() - Strategy.NUM_DONT_EXPAND ||
+                (
+                        Base.numMyBases() < PosConstants.baseLocations.size() - Strategy.NUM_DONT_EXPAND ||
                         !PosConstants.MACRO_OCS.isEmpty() ||
-                        !PosConstants.exposedMacroOcList.isEmpty())) {
+                        !PosConstants.exposedMacroOcList.isEmpty()
+                )
+        ) {
             if ((GameCache.mineralBank > GameCache.gasBank && GameCache.gasBank > 2000) ||
                     Base.numAvailableBases() > 0 ||
                     UnitUtils.numMyUnits(UnitUtils.ORBITAL_COMMAND_TYPE, true) < Strategy.MAX_OCS) {
@@ -1904,6 +1907,14 @@ public class BuildManager {
                 !PurchaseStructure.isTechRequired(Units.TERRAN_STARPORT)) {
             int numStarportsProducing = UnitUtils.numStructuresProducingOrQueued(Units.TERRAN_STARPORT);
             int numStarports = UnitUtils.numMyUnits(Units.TERRAN_STARPORT, true);
+
+            //don't build 3rd starport before 3rd base with this build
+            if (Strategy.gamePlan == GamePlan.ONE_BASE_BANSHEE_CYCLONE &&
+                    numStarports >= 2 &&
+                    Base.numMyBases() < 3) {
+                return;
+            }
+
             if (numStarports < 12 &&
                     (Bot.OBS.getFoodUsed() > 197 ||
                             (numStarportsProducing < 3 && isAllProductionStructuresBusy()))) {
@@ -1961,7 +1972,7 @@ public class BuildManager {
         else {
             int scvsForMaxSaturation = Base.scvsReqForMyBases();
             int numScvs = UnitUtils.numScvs(true);
-            if (UnitUtils.isWallUnderAttack() || !CannonRushDefense.isSafe) {
+            if (UnitUtils.isMainBaseWallUnderAttack() || !CannonRushDefense.isSafe) {
                 purchaseMacroCC();
             } else if (Math.min(numScvs + 25, Strategy.maxScvs) <= scvsForMaxSaturation) {
                 if (!purchaseMacroCC()) {
@@ -2044,6 +2055,7 @@ public class BuildManager {
 
     public static boolean ccToBeOC(Point2d ccPos) {
         return Base.isPocketBase(ccPos) ||
+                MannerMule.doTrollMule ||
                 PosConstants.baseLocations
                 .subList(Strategy.NUM_BASES_TO_OC, PosConstants.baseLocations.size()) //ignore OC base locations
                 .stream()

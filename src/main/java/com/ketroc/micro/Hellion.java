@@ -12,4 +12,7 @@ public class Hellion extends BasicUnitMicro {
     public Hellion(UnitInPool unit, Point2d targetPos, MicroPriority priority) {
         super(unit, targetPos, priority);
     }
+
+    @Override
+    public void onArrival() { }
 }

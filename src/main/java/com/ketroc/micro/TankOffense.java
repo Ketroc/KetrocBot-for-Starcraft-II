@@ -9,8 +9,6 @@ import com.github.ocraft.s2client.protocol.unit.Unit;
 import com.ketroc.managers.ArmyManager;
 import com.ketroc.utils.*;
 
-import java.util.List;
-
 public class TankOffense extends Tank {
 
     public TankOffense(UnitInPool unit, Point2d targetPos) {
@@ -117,7 +115,7 @@ public class TankOffense extends Tank {
         if (ArmyManager.attackGroundPos != null &&
                 UnitUtils.getDistance(unit.unit(), ArmyManager.attackGroundPos) < 20 &&
                 UnitUtils.getDistance(unit.unit(), PosConstants.enemyRampPos) > 5 &&
-                UnitMicroList.getUnitSubList(TankOffense.class).size() > 1) {
+                UnitMicroList.getUnitListBySubClass(TankOffense.class).size() > 1) {
             Unit leadSiegedTank = UnitUtils.getClosestUnitOfType(Alliance.SELF, Units.TERRAN_SIEGE_TANK_SIEGED, ArmyManager.attackGroundPos);
             if (leadSiegedTank.getTag().equals(unit.getTag())) {
                 prevStaySiegedFrame = Time.nowFrames();

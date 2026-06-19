@@ -1,12 +1,14 @@
 package com.ketroc.models;
 
 import com.github.ocraft.s2client.bot.gateway.UnitInPool;
+import com.github.ocraft.s2client.protocol.debug.Color;
 import com.github.ocraft.s2client.protocol.spatial.Point2d;
 import com.github.ocraft.s2client.protocol.unit.Alliance;
 import com.github.ocraft.s2client.protocol.unit.DisplayType;
 import com.ketroc.gamestate.GameCache;
 import com.ketroc.bots.Bot;
 import com.ketroc.geometry.Position;
+import com.ketroc.utils.DebugHelper;
 import com.ketroc.utils.UnitUtils;
 
 import java.util.List;
@@ -84,12 +86,20 @@ public class TriangleOfNodes {
             middle = null; inner = null; outer = null; clusterPos = null;
             //find mineral nodes
             List<UnitInPool> mineralNodes = Bot.OBS.getUnits(Alliance.NEUTRAL,
-                    node -> UnitUtils.MINERAL_NODE_TYPE.contains(node.unit().getType()) && node.unit().getPosition().toPoint2d().distance(midPos) < 2.5);
+                    node -> UnitUtils.MINERAL_NODE_TYPE.contains(node.unit().getType()) &&
+                            node.unit().getPosition().toPoint2d().distance(midPos) < 2.5f &&
+                            Math.abs(node.unit().getPosition().toPoint2d().getY() - midPos.getY()) < 1.9f
+            );
             for (int i=0; i< mineralNodes.size(); i++) {
-                if (UnitUtils.getDistance(mineralNodes.get(i).unit(), midPos) < 0.5) {
+                if (UnitUtils.getDistance(mineralNodes.get(i).unit(), midPos) < 0.5f) {
                     setMiddle(mineralNodes.remove(i));
                     break;
                 }
+            }
+            if (mineralNodes.size() < 2) {
+                setInner(null);
+                setOuter(null);
+                return;
             }
             UnitInPool node1 = mineralNodes.get(0);
             UnitInPool node2 = mineralNodes.get(1);
@@ -108,4 +118,11 @@ public class TriangleOfNodes {
         }
     }
 
+    public void visualize() {
+        DebugHelper.boxUnit(getMiddle().unit(), Color.RED);
+        DebugHelper.boxUnit(getInner().unit(), Color.RED);
+        DebugHelper.boxUnit(getOuter().unit(), Color.RED);
+        DebugHelper.drawBox(getClusterPos(), Color.BLUE, 0.25f);
+        DebugHelper.sendDebug();
+    }
 }

@@ -118,7 +118,7 @@ public class Harassers {
                 return;
             }
             if (Strategy.gamePlan == GamePlan.HELLBAT_ALL_IN) {
-                if (UnitMicroList.getUnitSubList(HellionHarasser.class).size() < 4) {
+                if (UnitMicroList.getUnitListBySubClass(HellionHarasser.class).size() < 4) {
                     addHellion();
                 }
                 return;
@@ -151,13 +151,14 @@ public class Harassers {
     }
 
     private static void releaseAllHellions() {
-        UnitMicroList.getUnitSubList(HellionHarasser.class).forEach(hellionHarasser -> hellionHarasser.removeMe = true);
+        UnitMicroList.getUnitListBySubClass(HellionHarasser.class).forEach(hellionHarasser -> hellionHarasser.removeMe = true);
     }
 
     private static Tag getNewBanshee() {
         Tag bansheeTag = null;
         if (!ArmyManager.isEnemyInMain() && !ArmyManager.isEnemyInNatural()) { //defend with banshees if required
             bansheeTag = GameCache.bansheeList.stream()
+                    .filter(banshee -> !Ignored.contains(banshee.getTag()))
                     .filter(banshee -> UnitUtils.getHealthPercentage(banshee) >= 99)
                     .filter(banshee -> banshee.getCloakState().orElse(CloakState.CLOAKED_ALLIED) == CloakState.NOT_CLOAKED)
                     .filter(banshee -> banshee.getEnergy().orElse(0f) >= 50)
@@ -187,7 +188,7 @@ public class Harassers {
     }
 
     public static int numHellions(boolean isClockwise) {
-        return (int)UnitMicroList.getUnitSubList(HellionHarasser.class).stream()
+        return (int)UnitMicroList.getUnitListBySubClass(HellionHarasser.class).stream()
                 .filter(hellionHarasser -> hellionHarasser.isBaseTravelClockwise() == isClockwise)
                 .count();
     }

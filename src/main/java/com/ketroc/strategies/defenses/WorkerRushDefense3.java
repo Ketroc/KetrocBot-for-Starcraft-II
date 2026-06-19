@@ -56,7 +56,7 @@ public class WorkerRushDefense3 {
     private static void manageScvDefenders() {
         int numMarines = UnitMicroList.numOfUnitClass(MarineBasic.class);
         if (numMarines >= 3) {
-            UnitMicroList.getUnitSubList(ScvDefender.class)
+            UnitMicroList.getUnitListBySubClass(ScvDefender.class)
                     .forEach(scv -> {
                         UnitUtils.returnAndStopScv(scv.unit);
                         scv.removeMe = true;
@@ -79,7 +79,7 @@ public class WorkerRushDefense3 {
                     });
         }
         else if (!isWorkerRushed || (numDefendersNeeded < -1 || numAttackers == 0)) {
-            UnitMicroList.getUnitSubList(ScvDefender.class).stream()
+            UnitMicroList.getUnitListBySubClass(ScvDefender.class).stream()
                     .sorted(Comparator.comparing(scv -> scv.unit.unit().getHealth().orElse(0f)))
                     .limit(-numDefendersNeeded)
                     .forEach(scv -> {
@@ -120,7 +120,7 @@ public class WorkerRushDefense3 {
     }
 
     private static void cancelScvDefenders() {
-        UnitMicroList.getUnitSubList(ScvDefender.class)
+        UnitMicroList.getUnitListBySubClass(ScvDefender.class)
                 .forEach(scv -> {
                     UnitUtils.returnAndStopScv(scv.unit);
                     scv.removeMe = true;

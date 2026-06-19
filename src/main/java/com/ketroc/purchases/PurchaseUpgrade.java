@@ -131,10 +131,12 @@ public class PurchaseUpgrade implements Purchase {
     }
 
     private Abilities getUpgradeAbility() {
-        if (upgrade == Upgrades.INFERNAL_PRE_IGNITERS) {
-            return Abilities.RESEARCH_INFERNAL_PREIGNITER;
+        switch (upgrade) {
+            case INFERNAL_PRE_IGNITERS:
+                return Abilities.RESEARCH_INFERNAL_PREIGNITER;
+            case HURRICANE_THRUSTERS:
+                return Abilities.RESEARCH_HURRICANE_THRUSTERS;
         }
-
         Abilities upgradeAbility = (Abilities)Bot.OBS.getUpgradeData(false).get(upgrade).getAbility().orElse(Abilities.INVALID);
         switch (upgradeAbility) {
             case RESEARCH_TERRAN_VEHICLE_AND_SHIP_PLATING_LEVEL1_V2:

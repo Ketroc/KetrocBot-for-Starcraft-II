@@ -20,7 +20,6 @@ import com.ketroc.models.Base;
 import com.ketroc.models.DefenseUnitPosition;
 import com.ketroc.models.FlyingCC;
 import com.ketroc.models.StructureScv;
-import com.ketroc.utils.ActionHelper;
 import com.ketroc.utils.Chat;
 import com.ketroc.utils.Print;
 import com.ketroc.utils.UnitUtils;
@@ -41,7 +40,7 @@ public class ActionErrorManager {
                 Unit scv = null;
                 Point2d pos;
                 if (ability == Abilities.LAND_COMMAND_CENTER) {
-                    List<StructureFloaterExpansionCC> expandingCCs = UnitMicroList.getUnitSubList(StructureFloaterExpansionCC.class);
+                    List<StructureFloaterExpansionCC> expandingCCs = UnitMicroList.getUnitListBySubClass(StructureFloaterExpansionCC.class);
                     pos = expandingCCs.stream()
                             .filter(cc -> UnitUtils.getDistance(cc.unit.unit(), cc.basePos) < 2)
                             .map(cc -> cc.basePos)
@@ -88,11 +87,11 @@ public class ActionErrorManager {
                     //move TANK_DEFENDER from blocking gas geyser
                     else if (ability == Abilities.BUILD_REFINERY &&
                             numBlockingEnemyUnits(pos, Units.TERRAN_REFINERY) == 0 &&
-                            UnitMicroList.getUnitSubList(TankToPosition.class).stream()
+                            UnitMicroList.getUnitListBySubClass(TankToPosition.class).stream()
                                     .anyMatch(tank -> !tank.isMovingToTargetPos() &&
                                             tank.unit.unit().getType() == Units.TERRAN_SIEGE_TANK_SIEGED &&
                                             UnitUtils.getDistance(tank.unit.unit(), finalPos) < tank.unit.unit().getRadius() + 2.3f)) {
-                        UnitMicroList.getUnitSubList(TankToPosition.class).stream()
+                        UnitMicroList.getUnitListBySubClass(TankToPosition.class).stream()
                                 .filter(tank -> UnitUtils.getDistance(tank.unit.unit(), finalPos) < 3.5f)
                                 .findFirst()
                                 .ifPresent(tank -> {

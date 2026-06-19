@@ -2,18 +2,20 @@ package com.ketroc.utils;
 
 import com.github.ocraft.s2client.bot.gateway.UnitInPool;
 import com.github.ocraft.s2client.protocol.data.Abilities;
-import com.github.ocraft.s2client.protocol.data.Ability;
 import com.github.ocraft.s2client.protocol.spatial.Point2d;
 import com.github.ocraft.s2client.protocol.unit.Tag;
 import com.github.ocraft.s2client.protocol.unit.Unit;
 import com.ketroc.bots.Bot;
 import com.ketroc.launchers.Launcher;
 import com.ketroc.managers.FutureDamageMap;
+import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.List;
 import java.util.Set;
 
 public class ActionHelper {
+
+    private static Pair<Unit, Tag> unloadPair = null;
 
     public static void unitCommand(Unit unit, Abilities ability, boolean isQueued) {
         if (Launcher.isRealTime && !isQueued) {
@@ -148,6 +150,27 @@ public class ActionHelper {
         Bot.ACTION.unitCommand(unitSet, ability, targetUnit, isQueued);
     }
 
+    public static void unload(Unit unit, Tag passengerUnitTag) {
+        unloadPair = Pair.of(unit, passengerUnitTag);
+    }
+
+    public static boolean unloadOnlyThisFrame() {
+        if (unloadPair == null) {
+            return false;
+        }
+        int passengerIndex = UnitUtils.getPassengerIndex(unloadPair.getLeft(), unloadPair.getRight());
+        if (passengerIndex == -1) {
+            unloadPair = null;
+            return false;
+        }
+        Bot.ACTION.select(unloadPair.getLeft().getTag());
+        Bot.FEATURE_LAYER.unloadCargo(passengerIndex);
+        Bot.ACTION.sendActions();
+        Bot.FEATURE_LAYER.sendActions();
+        unloadPair = null;
+        return true;
+    }
+
     private static boolean doAddFutureDamage(Abilities ability) {
         return switch(ability) {
             case EFFECT_YAMATO_GUN -> true;
@@ -158,4 +181,5 @@ public class ActionHelper {
     private static void addToFutureDamage(UnitInPool myUip, UnitInPool enemyUip, Abilities ability) {
         FutureDamageMap.addToMap(myUip, enemyUip, ability);
     }
+
 }

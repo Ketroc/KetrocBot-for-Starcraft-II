@@ -23,7 +23,6 @@ import com.ketroc.strategies.defenses.CannonRushDefense;
 import com.ketroc.strategies.defenses.WorkerRushDefense;
 import com.ketroc.strategies.defenses.WorkerRushDefense3;
 import com.ketroc.utils.*;
-import io.vertx.codegen.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -61,21 +60,6 @@ public class WorkerManager {
         }
     }
 
-//    private static void putIdleScvsToWork() {
-//        if (Bot.OBS.getIdleWorkerCount() == 0) {
-//            return;
-//        }
-//        List<UnitInPool> idleScvs = UnitUtils.getIdleScvs();
-//        idleScvs.removeIf(Base::isMining);
-//
-//        idleScvs.removeIf(Base::assignScvToAMineralPatch);
-//        if (!idleScvs.isEmpty()) {
-//            Chat.chatWithoutSpam("Using extra scvs to attack", 120);
-//            idleScvs.forEach(scv -> Bot.ACTION.toggleAutocast(scv.getTag(), Abilities.EFFECT_REPAIR_SCV));
-//            ActionHelper.giveScvCommand(UnitUtils.toUnitList(idleScvs), Abilities.ATTACK, ArmyManager.groundAttackersMidPoint, false);
-//        }
-//    }
-
     //any mule in one of my bases that can't complete another mining round, will a-move + autorepair instead
     private static void preventMulesFromDyingWithMineralsInHand() {
         UnitUtils.myUnitsOfType(Units.TERRAN_MULE).stream()
@@ -103,7 +87,7 @@ public class WorkerManager {
                 GameCache.allVisibleEnemiesList.stream().anyMatch(enemy ->
                         !UnitUtils.WORKER_TYPE.contains(enemy.unit().getType()) &&
                         UnitUtils.canAttack(enemy.unit()))) {
-            UnitMicroList.getUnitSubList(ScvAttackTarget.class).forEach(ScvAttackTarget::remove);
+            UnitMicroList.getUnitListBySubClass(ScvAttackTarget.class).forEach(ScvAttackTarget::remove);
         }
         else {
             //target scout workers
@@ -186,14 +170,14 @@ public class WorkerManager {
         //add liberators if TvZ/TvT
         if (PosConstants.opponentRace != Race.PROTOSS) { //libs on top of PF vs toss so unreachable by scvs to repair
             unitsToRepair.addAll(
-                    UnitMicroList.getUnitSubList(LibToPosition.class).stream()
+                    UnitMicroList.getUnitListBySubClass(LibToPosition.class).stream()
                             .map(lib -> lib.unit.unit())
                             .collect(Collectors.toSet()));
         }
 
         //add defensive tanks
         unitsToRepair.addAll(
-                UnitMicroList.getUnitSubList(TankToPosition.class).stream()
+                UnitMicroList.getUnitListBySubClass(TankToPosition.class).stream()
                 .map(tank -> tank.unit.unit())
                 .collect(Collectors.toSet()));
 
@@ -279,12 +263,10 @@ public class WorkerManager {
                         Purchase.isMorphQueued(Abilities.MORPH_PLANETARY_FORTRESS));
     }
 
-    @Nullable
     public static UnitInPool getScvEmptyHands(Point2d targetPos) {
         return getScvEmptyHands(targetPos, scv -> true);
     }
 
-    @Nullable
     public static UnitInPool getScvEmptyHands(Point2d targetPos, Predicate<UnitInPool> scvFilter) {
         UnitInPool resultScv = getScv(targetPos, scvFilter.and(scv -> !UnitUtils.isCarryingResources(scv.unit())));
         //return resultScv != null ? resultScv : getScv(targetPos, scvFilter); //TODO: turn back on when done with the Print.print testing line
@@ -294,16 +276,15 @@ public class WorkerManager {
         return resultScv;
     }
 
-    @Nullable
     public static UnitInPool getScv(Point2d targetPos) {
         return getScv(targetPos, scv -> true);
     }
 
-    @Nullable
     public static UnitInPool getScv(Point2d targetPos, Predicate<UnitInPool> scvFilter) {
         //find closest idle scv
         UnitInPool scv = idleScvs.stream()
                 .filter(scvFilter)
+                .filter(s -> BasePathing.isPathSafe(s.unit(), targetPos))
                 .min(Comparator.comparing(idleScv -> UnitUtils.getDistance(idleScv.unit(), targetPos)))
                 .orElse(null);
         if (scv != null) {
@@ -326,6 +307,7 @@ public class WorkerManager {
         //find closest mineral-oversaturated scv
         scv = GameCache.baseList.stream()
                 .filter(base -> base.hasOverSaturatedMineral(scvFilter))
+                .filter(base -> BasePathing.isPathSafe(base.getCcPos(), targetPos))
                 .min(Comparator.comparing(base -> base.getCcPos().distance(targetPos)))
                 .flatMap(base -> base.getScvFromOversaturatedMineral(scvFilter))
                 .orElse(null);
@@ -337,6 +319,7 @@ public class WorkerManager {
         //find closest gas-oversaturated scv
         scv = GameCache.baseList.stream()
                 .filter(base -> base.hasOverSaturatedGas(scvFilter))
+                .filter(base -> BasePathing.isPathSafe(base.getCcPos(), targetPos))
                 .min(Comparator.comparing(base -> base.getCcPos().distance(targetPos)))
                 .flatMap(base -> base.getScvFromOversaturatedGas(scvFilter))
                 .orElse(null);
@@ -348,6 +331,7 @@ public class WorkerManager {
         //find closest mineral-mining scv
         scv = GameCache.baseList.stream()
                 .filter(base -> base.numMineralScvs(scvFilter) > 0)
+                .filter(base -> BasePathing.isPathSafe(base.getCcPos(), targetPos))
                 .min(Comparator.comparing(base -> base.getCcPos().distance(targetPos)))
                 .flatMap(base -> base.getScvFromSmallestPatch(scvFilter))
                 .orElse(null);
@@ -359,6 +343,7 @@ public class WorkerManager {
         //find closest gas-mining scv
         scv = GameCache.baseList.stream()
                 .filter(base -> base.numAvailableGasScvs(scvFilter) > 0)
+                .filter(base -> BasePathing.isPathSafe(base.getCcPos(), targetPos))
                 .min(Comparator.comparing(base -> base.getCcPos().distance(targetPos)))
                 .flatMap(base -> base.getScvFromGas(scvFilter))
                 .orElse(null);
@@ -398,7 +383,7 @@ public class WorkerManager {
         // get all idle scvs
         idleScvs = UnitUtils.getIdleScvs();
 
-        // saturate gases
+        // moves closest mineral scv to saturate gases
         saturateGases();
 
         //fix gas saturation error TODO: remove this if I ever find the bug causing this
@@ -441,33 +426,29 @@ public class WorkerManager {
     }
 
     public static void sendScvsToMine(List<UnitInPool> idleScvs) {
-        // saturate minerals
-        while (!idleScvs.isEmpty()) {
-            MineralPatch closestUnderSaturatedMineral = Base.getBestUnderSaturatedMineral(idleScvs.get(0).unit().getPosition().toPoint2d());
-            if (closestUnderSaturatedMineral == null) {
-                break;
+        for (int i=0; i<idleScvs.size(); i++) {
+            // saturate minerals
+            Point2d scvPos = idleScvs.get(i).unit().getPosition().toPoint2d();
+            MineralPatch closestUnderSaturatedMineral = Base.getBestUnderSaturatedMineral(scvPos);
+            if (closestUnderSaturatedMineral != null) {
+                closestUnderSaturatedMineral.getScvs().add(idleScvs.remove(i--));
+                continue;
             }
-            closestUnderSaturatedMineral.getScvs().add(idleScvs.remove(0));
-        }
 
-        // oversaturate gases (go up to 3 on gas even when only 0-2 are needed)
-        while (!idleScvs.isEmpty()) {
-            Gas closestUnmaxedGas = Base.getClosestUnmaxedGas(idleScvs.get(0).unit().getPosition().toPoint2d());
-            if (closestUnmaxedGas == null) {
-                break;
+            // oversaturate gases (go up to 3 on gas even when only 0-2 are needed)
+            Gas closestUnmaxedGas = Base.getClosestUnmaxedGas(scvPos);
+            if (closestUnmaxedGas != null) {
+                closestUnmaxedGas.getScvs().add(idleScvs.remove(i--));
+                continue;
             }
-            closestUnmaxedGas.getScvs().add(idleScvs.remove(0));
-        }
 
-        // oversaturate small minerals
-        while (!idleScvs.isEmpty()) {
-            MineralPatch closestSaturatedSmallMineral = Base.getClosestSaturatedSmallMineral(idleScvs.get(0).unit().getPosition().toPoint2d());
-            if (closestSaturatedSmallMineral == null) {
-                break;
+            // oversaturate small minerals
+            MineralPatch closestSaturatedSmallMineral = Base.getClosestSaturatedSmallMineral(scvPos);
+            if (closestSaturatedSmallMineral != null) {
+                closestSaturatedSmallMineral.getScvs().add(idleScvs.remove(i--));
+                continue;
             }
-            closestSaturatedSmallMineral.getScvs().add(idleScvs.remove(0));
         }
-
 
         // distance mine
         if (!idleScvs.isEmpty()) {
@@ -618,7 +599,7 @@ public class WorkerManager {
                     numScvsPerGas = 3;
                 }
                 //go to 1 in gas
-                else if (gas > 700 && gasBankRatio() > 0.75 && !StructureScv.isAlreadyInProduction(Units.TERRAN_COMMAND_CENTER)) {
+                else if (gas > 700 && gasBankRatio() > 0.7 && !StructureScv.isAlreadyInProduction(Units.TERRAN_COMMAND_CENTER)) {
                     numScvsPerGas = 1;
                 }
                 break;

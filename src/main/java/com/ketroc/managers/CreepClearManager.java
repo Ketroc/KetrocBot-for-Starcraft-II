@@ -4,7 +4,6 @@ import com.github.ocraft.s2client.protocol.data.Units;
 import com.github.ocraft.s2client.protocol.data.Upgrades;
 import com.github.ocraft.s2client.protocol.game.Race;
 import com.github.ocraft.s2client.protocol.unit.Unit;
-import com.ketroc.bots.Bot;
 import com.ketroc.micro.BansheeCreepClear;
 import com.ketroc.micro.RavenCreepClear;
 import com.ketroc.micro.UnitMicroList;
@@ -37,7 +36,7 @@ public class CreepClearManager {
 
         //free up banshee/raven for defense
         if (UnitUtils.isEnemyKillingMe()) {
-            UnitMicroList.getUnitSubList(BansheeCreepClear.class)
+            UnitMicroList.getUnitListBySubClass(BansheeCreepClear.class)
                     .forEach(banshee -> {
                         banshee.tumorReport();
                         banshee.removeMe = true;

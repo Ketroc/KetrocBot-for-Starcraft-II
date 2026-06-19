@@ -93,8 +93,8 @@ public class CannonRushDefense {
                 //check if cannon rush is done
                 if (ScvTarget.targets.isEmpty()) {
                     cannonRushStep = 0;
+                    isSafe = true;
                     Chat.chat("Cannon Rush Defense completed");
-
                 }
                 break;
 

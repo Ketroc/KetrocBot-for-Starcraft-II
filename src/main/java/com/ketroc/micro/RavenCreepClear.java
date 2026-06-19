@@ -20,7 +20,7 @@ public class RavenCreepClear extends Raven {
     @Override
     public void onStep() {
         //set the banshee
-        banshee = UnitMicroList.getUnitSubList(BansheeCreepClear.class).stream()
+        banshee = UnitMicroList.getUnitListBySubClass(BansheeCreepClear.class).stream()
                 .findFirst()
                 .map(banshee -> banshee.unit)
                 .orElse(null);

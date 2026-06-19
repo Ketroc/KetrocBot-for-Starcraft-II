@@ -403,7 +403,7 @@ public class WidowMine extends BasicUnitMicro {
     }
 
     public static boolean isTargetted(Tag targetTag) {
-        return UnitMicroList.getUnitSubList(WidowMine.class).stream()
+        return UnitMicroList.getUnitListBySubClass(WidowMine.class).stream()
                 .anyMatch(mine -> mine.isManuallyTargetted() &&
                         targetTag.equals(mine.lastManualTarget.getTag()));
     }

@@ -118,13 +118,13 @@ public class Ghost extends BasicUnitMicro {
     // STATIC METHODS
     // **************
     public static int totalGhostEnergy() {
-        return (int)UnitMicroList.getUnitSubList(Ghost.class).stream()
+        return (int)UnitMicroList.getUnitListBySubClass(Ghost.class).stream()
                 .mapToDouble(ghost -> ghost.unit.unit().getEnergy().orElse(0f))
                 .sum();
     }
 
     public static int numSnipesInProgress(Unit target) {
-        return (int)UnitMicroList.getUnitSubList(Ghost.class).stream()
+        return (int)UnitMicroList.getUnitListBySubClass(Ghost.class).stream()
                 .filter(ghost -> ActionIssued.getCurOrder(ghost.unit).stream()
                         .anyMatch(order -> order.ability == Abilities.EFFECT_GHOST_SNIPE &&
                                 target.getTag().equals(order.targetTag)))
@@ -132,7 +132,7 @@ public class Ghost extends BasicUnitMicro {
     }
 
     public static int numSnipesAvailable() {
-        return UnitMicroList.getUnitSubList(Ghost.class).stream()
+        return UnitMicroList.getUnitListBySubClass(Ghost.class).stream()
                 .mapToInt(ghost -> (int)(ghost.unit.unit().getEnergy().orElse(1f) / 50))
                 .sum();
     }

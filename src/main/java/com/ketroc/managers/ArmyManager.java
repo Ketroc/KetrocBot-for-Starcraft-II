@@ -33,6 +33,7 @@ public class ArmyManager {
 
     public static Point2d attackGroundPos;
     public static Point2d attackAirPos;
+    public static boolean isAirPosCoveringTank;
     public static Point2d attackEitherPos;
     public static Point2d attackCloakedPos;
     public static UnitInPool leadTank;
@@ -109,6 +110,7 @@ public class ArmyManager {
         }
 
         //FIXME: just for testing below
+        //TODO: uncomment when squad issue is fixed
         UnitUtils.myUnitsOfType(Units.TERRAN_CYCLONE).forEach(cyclone -> {
             UnitMicroList.add(new Cyclone(cyclone, PosConstants.insideMainWall));
         });
@@ -152,6 +154,7 @@ public class ArmyManager {
         });
 
         //FIXME: just for testing below
+        //TODO: uncomment when squad issue is fixed
         UnitUtils.myUnitsOfType(Units.TERRAN_MEDIVAC).forEach(medivac -> {
             UnitMicroList.add(new MedivacScvHealer(medivac, PosConstants.REPAIR_BAY));
         });
@@ -164,7 +167,7 @@ public class ArmyManager {
         }
 
         if (Strategy.gamePlan == GamePlan.BC_MACRO) {
-            List<Battlecruiser> bcMicroList = UnitMicroList.getUnitSubList(Battlecruiser.class);
+            List<Battlecruiser> bcMicroList = UnitMicroList.getUnitListBySubClass(Battlecruiser.class);
             if (bcMicroList.isEmpty() || bcMicroList.stream().noneMatch(bc -> bc.removeMe)) {
                 boolean readyToRelaunch = !isEnemyAaTooStrongForBcs() && UnitMicroList.numOfUnitClass(Battlecruiser.class) == 0; //all BCs released
                 UnitUtils.myUnitsOfType(Units.TERRAN_BATTLECRUISER).forEach(bc -> {
@@ -232,7 +235,7 @@ public class ArmyManager {
     private static void callDownNewMules() {
         List<Unit> ocList = UnitUtils.myUnitsOfType(Units.TERRAN_ORBITAL_COMMAND);
         if (ocList.stream().anyMatch(oc -> oc.getEnergy().orElse(0f) >= 50)) {
-            UnitMicroList.getUnitSubList(Battlecruiser.class).stream()
+            UnitMicroList.getUnitListBySubClass(Battlecruiser.class).stream()
                     .map(bc -> bc.unit.unit())
                     .filter(bc -> bc.getHealth().get() < bc.getHealthMax().get() - 100)
                     .filter(bc -> !InfluenceMaps.getValue(InfluenceMaps.pointThreatToGroundPlusBuffer, bc.getPosition().toPoint2d()))
@@ -245,7 +248,7 @@ public class ArmyManager {
         UnitUtils.myUnitsOfType(Units.TERRAN_MULE).stream()
                 .filter(mule -> ActionIssued.getCurOrder(mule).isEmpty())
                 .forEach(mule ->
-                        UnitMicroList.getUnitSubList(Battlecruiser.class).stream()
+                        UnitMicroList.getUnitListBySubClass(Battlecruiser.class).stream()
                                 .map(bc -> bc.unit.unit())
                                 .filter(bc -> bc.getHealth().get() < bc.getHealthMax().get())
                                 .min(Comparator.comparing(bc -> UnitUtils.getDistance(mule, bc)))
@@ -280,7 +283,7 @@ public class ArmyManager {
 
     private static void setLeadTank() {
         Point2d leadPos = attackGroundPos != null ? attackGroundPos : PosConstants.enemyMainBaseMidPos;
-        leadTank = UnitMicroList.getUnitSubList(TankOffense.class)
+        leadTank = UnitMicroList.getUnitListBySubClass(TankOffense.class)
                 .stream()
                 .min(Comparator.comparing(tank -> UnitUtils.getDistance(tank.unit.unit(), leadPos)))
                 .map(tankOffense -> tankOffense.unit)
@@ -296,7 +299,13 @@ public class ArmyManager {
         }
         else {
             UnitUtils.myUnitsOfType(Units.TERRAN_MARINE).forEach(unit -> {
-                UnitMicroList.add(new MarineBasic(unit, PosConstants.insideMainWall));
+                Unit nearestBunker = UnitUtils.getClosestUnitOfType(Alliance.SELF, Units.TERRAN_BUNKER, unit.getPosition().toPoint2d());
+                if (nearestBunker != null && UnitUtils.getDistance(nearestBunker, unit) < 3f) {
+                    UnitMicroList.add(new BunkerMarine(unit, PosConstants.insideMainWall, Bot.OBS.getUnit(nearestBunker.getTag())));
+                }
+                else {
+                    UnitMicroList.add(new MarineBasic(unit, PosConstants.insideMainWall));
+                }
             });
         }
     }
@@ -306,7 +315,7 @@ public class ArmyManager {
         if (!Strategy.DO_OFFENSIVE_TANKS) {
             return;
         }
-        List<TankOffense> tankList = UnitMicroList.getUnitSubList(TankOffense.class);
+        List<TankOffense> tankList = UnitMicroList.getUnitListBySubClass(TankOffense.class);
         if ((doOffense && !tankList.isEmpty()) ||
                 tankList.stream().anyMatch(tankOffense -> tankOffense.unit.isAlive() &&
                         UnitUtils.getHealthPercentage(tankOffense.unit.unit()) < 99)) {
@@ -563,12 +572,12 @@ public class ArmyManager {
             }
             if (isEnemyAaTooStrongForBcs()) {
                 doOffense = false;
-                UnitMicroList.getUnitSubList(BattlecruiserOffense.class).forEach(bc -> bc.removeMe = true);
+                UnitMicroList.getUnitListBySubClass(BattlecruiserOffense.class).forEach(bc -> bc.removeMe = true);
                 return;
             }
             doOffense = UnitMicroList.numOfUnitClass(BattlecruiserOffense.class) > 0;
             if (!doOffense) {
-                List<BattlecruiserDefense> defenseBcs = UnitMicroList.getUnitSubList(BattlecruiserDefense.class);
+                List<BattlecruiserDefense> defenseBcs = UnitMicroList.getUnitListBySubClass(BattlecruiserDefense.class);
                 if (defenseBcs.stream().allMatch(bc -> MyUnitAbilities.isAbilityAvailable(bc.unit.unit(), Abilities.EFFECT_TACTICAL_JUMP))) {
                     defenseBcs.forEach(bc -> bc.removeMe = true);
                 }
@@ -660,7 +669,7 @@ public class ArmyManager {
         //move out with 5 core attack units (with at least 1 air unit)
         if (Strategy.DO_USE_CYCLONES) {
             doOffense = UnitMicroList.numOfUnitClass(Cyclone.class) + UnitMicroList.numOfUnitClass(TankOffense.class) +
-                            GameCache.bansheeList.size() + GameCache.ravenList.size() > 5 &&
+                    GameCache.bansheeList.size() + GameCache.ravenList.size() > 5 &&
                     (!GameCache.bansheeList.isEmpty() || !GameCache.vikingList.isEmpty() || !GameCache.ravenList.isEmpty());
             return;
         }
@@ -736,7 +745,7 @@ public class ArmyManager {
 
         //protect new base in production
         Optional<Base> baseInProduction = Base.getBaseInProduction();
-        if (baseInProduction.isPresent()) {
+        if (baseInProduction.isPresent() && !baseInProduction.get().isNatBaseAndHasBunker()) {
             return baseInProduction.get().inFrontPos();
         }
         //protect forward base
@@ -745,10 +754,11 @@ public class ArmyManager {
             return forwardBase.inFrontPos();
         }
         //protect nat if OC or if no base but bunker is up there
-        if (!UnitUtils.isWallUnderAttack() &&
-                ((Strategy.DO_WALL_NAT && GameCache.baseList.get(1).isMyBase()) ||
-                UnitUtils.isUnitTypesNearby(Alliance.SELF, Units.TERRAN_BUNKER, PosConstants.BUNKER_NATURAL, 5))) {
-            return UnitUtils.getBehindBunkerPos();
+        if (!UnitUtils.isMainBaseWallUnderAttack()) {
+            if (!Bot.OBS.getUnits(Alliance.SELF, u -> UnitUtils.isNatWallStructure(u.unit())).isEmpty() ||
+                    (GameCache.baseList.get(1).getCc() != null && GameCache.baseList.get(1).getCc().unit().getType() != Units.TERRAN_PLANETARY_FORTRESS)) {
+                return UnitUtils.getBehindBunkerPos();
+            }
         }
         //protect main ramp
         return PosConstants.insideMainWall;
@@ -884,8 +894,9 @@ public class ArmyManager {
     }
 
     private static void setAirTarget() {
+        isAirPosCoveringTank = false;
         UnitInPool closestEnemyAir = getClosestEnemyAirUnit();
-        List<TankOffense> tankList = UnitMicroList.getUnitSubList(TankOffense.class);
+        List<TankOffense> tankList = UnitMicroList.getUnitListBySubClass(TankOffense.class);
         Point2d nextEnemyBasePos = PosConstants.nextEnemyBase == null ? null : PosConstants.nextEnemyBase.getCcPos();
         boolean isAttackingEnemyBase = nextEnemyBasePos != null && nextEnemyBasePos.distance(attackGroundPos) < 1;
         float enemyBaseAttackRange = isAttackingEnemyBase ? 17 : 13;
@@ -907,6 +918,7 @@ public class ArmyManager {
 
         // cover lead tank
         if (Strategy.DO_OFFENSIVE_TANKS && leadTank != null) {
+            isAirPosCoveringTank = true;
             attackAirPos = Position.towards(
                     leadTank.unit(),
                     attackGroundPos != null ? attackGroundPos : PosConstants.enemyMainBaseMidPos,
@@ -945,7 +957,7 @@ public class ArmyManager {
         if (attackGroundPos == null) {
             attackEitherPos = attackAirPos;
         }
-        else if (attackAirPos == null) {
+        else if (attackAirPos == null || isAirPosCoveringTank) {
             attackEitherPos = attackGroundPos;
         }
         else if (PosConstants.mainBaseMidPos.distance(attackGroundPos) <
@@ -976,7 +988,7 @@ public class ArmyManager {
 
         List<UnitInPool> enemyAirTargets = AirUnitKillSquad.getAvailableEnemyAirTargets();
         enemyAirTargets.stream()
-                .filter(enemyAirUip -> AirUnitKillSquad.canAdd(enemyAirUip))
+                .filter(enemyAirUip -> AirUnitKillSquad.canAdd(enemyAirUip)) //TODO: add a killsquad object even if no vikings available
                 .min(Comparator.comparing(enemyAirUip ->
                         UnitUtils.getDistance(enemyAirUip.unit(), PosConstants.baseLocations.get(0))))
                 .ifPresent(enemyAirUip -> AirUnitKillSquad.add(enemyAirUip));
@@ -1116,12 +1128,12 @@ public class ArmyManager {
 
     private static void positionMarines() {
         //don't set target if Marine All-in code is handling it
-        if (Strategy.MARINE_ALLIN && (MarineAllIn.doAttack || MarineAllIn.isInitialBuildUp)) {
+        if (Strategy.MARINE_ALLIN && MarineAllIn.isInitialBuildUp) {
             return;
         }
 
         if (OverlordHunter.overlordHunter != null && !OverlordHunter.overlordHunter.isAborting()) {
-            UnitMicroList.getUnitSubList(MarineBasic.class)
+            UnitMicroList.getUnitListBySubClass(MarineBasic.class)
                     .forEach(marine -> {
                         Point2d overlordPos = OverlordHunter.overlordHunter.getOverlordPos();
                         float overlordRadius = OverlordHunter.overlordHunter.getOverlord().unit().getRadius();
@@ -1537,6 +1549,10 @@ public class ArmyManager {
                 //cloak
                 ActionHelper.unitCommand(banshee, Abilities.BEHAVIOR_CLOAK_ON_BANSHEE, false);
             }
+            else if (UnitUtils.getHealthPercentage(banshee) >= 99) {
+                //attack
+                if (lastCommand != ArmyCommands.ATTACK) armyGroundAttacking.add(banshee);
+            }
             else {
                 //retreat
                 new BasicUnitMicro(banshee, retreatPos, MicroPriority.SURVIVAL).onStep();
@@ -1835,7 +1851,6 @@ public class ArmyManager {
             else {
                 armyAirAttacking.add(raven);
             }
-            return;
         }
     }
 
@@ -1851,15 +1866,17 @@ public class ArmyManager {
     }
 
     private static Optional<UnitInPool> getRavenTurretTarget(Unit raven) {
+        int acquireRange = 11; //radius 1, cast range 2, attack range 7, 1 enemy radius/buffer
         List<UnitInPool> targets = Bot.OBS.getUnits(Alliance.ENEMY,
-                        enemy -> !UnitUtils.IGNORED_TARGETS.contains(enemy.unit().getType()) &&
+                enemy -> !UnitUtils.IGNORED_TARGETS.contains(enemy.unit().getType()) &&
                 !enemy.unit().getType().toString().contains("CHANGELING") &&
                 isTargetImportant(enemy.unit()) &&
-                UnitUtils.getDistance(raven, enemy.unit()) < 11); //radius 1, cast range 2, attack range 7, 1 enemy radius/buffer
+                UnitUtils.getDistance(raven, enemy.unit()) < acquireRange
+        );
         if (targets.isEmpty() && raven.getEnergy().orElse(0f) > 175) {
             targets = Bot.OBS.getUnits(Alliance.ENEMY, enemy -> !UnitUtils.IGNORED_TARGETS.contains(enemy.unit().getType()) &&
                     !enemy.unit().getType().toString().contains("CHANGELING") &&
-                    UnitUtils.getDistance(raven, enemy.unit()) < 10); //radius 1, cast range 2, attack range 7
+                    UnitUtils.getDistance(raven, enemy.unit()) < acquireRange-1);
         }
         return targets.stream()
                 .min(Comparator.comparing(enemy -> UnitUtils.getDistance(raven, enemy.unit())));
@@ -1944,14 +1961,20 @@ public class ArmyManager {
 //        return false;
 //    }
 
-    //hacky way to deal with stuck ravens (for 4sec every 3 minutes, the ravens will power in past 14 threat to attack structures/thors
+    private static boolean isPeriodTurretDiveTiming() {
+        return Time.periodic(3, 120);
+    }
+
+    //hacky way to deal with stuck ravens (for 5sec every 3 minutes, the ravens will power in past 14 threat to attack structures/thors
     private static boolean testSafetyOfPos(Point2d testPos, Unit enemyTarget) {
         int threatThreshold = 0;
         //with mass raven... periodically let them go deep into threat range to lay turrets
-        if ((UnitUtils.isStructure(enemyTarget.getType()) || UnitUtils.THOR_TYPE.contains(enemyTarget.getType())) &&
-                UnitUtils.numMyUnits(Units.TERRAN_RAVEN, false) >= 10 &&
-                Time.periodic(3, 96)) {
-            threatThreshold = 14;
+        int numRavens = UnitUtils.numMyUnits(Units.TERRAN_RAVEN, false);
+        if ((UnitUtils.isStructure(enemyTarget.getType())) && numRavens >= 10 && isPeriodTurretDiveTiming()) {
+            threatThreshold = 20;
+        }
+        if (UnitUtils.THOR_TYPE.contains(enemyTarget.getType()) && isPeriodTurretDiveTiming()) {
+            threatThreshold = numRavens * 3;
         }
         return InfluenceMaps.getValue(InfluenceMaps.pointThreatToAirValue, testPos) <= threatThreshold;
     }
@@ -2112,7 +2135,7 @@ public class ArmyManager {
         if (enemy.getType() == Units.ZERG_OVERSEER) {
             enemyHP *= 0.71; //adjustment for +armored damage
         }
-        threatLevel *= 1.3; //hack to be more scared of enemy aa, in general
+        threatLevel *= 1.4; //hack to be more scared of enemy aa, in general
         return Math.min(2, (int)((enemyHP*threatLevel+2500)/1500 + (enemyHP/500) + (threatLevel/20))) + 1;
     }
 

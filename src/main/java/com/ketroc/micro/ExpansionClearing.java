@@ -251,6 +251,8 @@ public class ExpansionClearing {
                         enemy.unit().getType() == Units.ZERG_CREEP_TUMOR_BURROWED) &&
                         UnitUtils.getDistance(enemy.unit(), expansionPos) < 15f) ||
                 (!enemy.unit().getFlying().orElse(true) &&
+                        enemy.unit().getType() != Units.ZERG_LARVA &&
+                        enemy.unit().getType() != Units.ZERG_EGG &&
                         UnitUtils.getDistance(enemy.unit(), expansionPos) < 4f);
         });
     }

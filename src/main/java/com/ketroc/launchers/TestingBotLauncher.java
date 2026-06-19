@@ -1,10 +1,10 @@
 package com.ketroc.launchers;
 
 import com.github.ocraft.s2client.bot.S2Coordinator;
-import com.github.ocraft.s2client.protocol.game.AiBuild;
-import com.github.ocraft.s2client.protocol.game.Difficulty;
-import com.github.ocraft.s2client.protocol.game.LocalMap;
-import com.github.ocraft.s2client.protocol.game.Race;
+import com.github.ocraft.s2client.protocol.Defaults;
+import com.github.ocraft.s2client.protocol.game.*;
+import com.github.ocraft.s2client.protocol.spatial.Size2dI;
+import com.github.ocraft.s2client.protocol.spatial.SpatialCameraSetup;
 import com.ketroc.bots.TestingBot;
 
 import java.nio.file.Paths;
@@ -18,14 +18,49 @@ S2Coordinator s2Coordinator = S2Coordinator.setup()
         .setNeedsSupportDir(true)
         .setShowCloaked(true)
         .setShowBurrowed(true)
-        .setRawAffectsSelection(false)
+        .setFeatureLayers(
+                SpatialCameraSetup.spatialSetup()
+                        .width(10f)
+                        .resolution(Size2dI.of(128, 128))
+                        .minimap(Size2dI.of(16, 16))
+                        .allowCheatingLayers(false)
+                        .cropToPlayableArea(true)
+                        .build()
+        )
+        .setRawAffectsSelection(true)
         .setTimeoutMS(600 * 1000)
+        //.setProcessPath(Paths.get("C:\\Program Files (x86)\\StarCraft II\\Versions\\Base75689\\SC2_x64.exe"))
         .setParticipants(
-                S2Coordinator.createParticipant(Race.PROTOSS, new TestingBot("")),
+                S2Coordinator.createParticipant(Race.ZERG, new TestingBot("")),
                 S2Coordinator.createComputer(Race.PROTOSS, Difficulty.VERY_EASY, AiBuild.MACRO))
         .launchStarcraft()
 
-                .startGame(LocalMap.of(Paths.get("AncientCisternLE.SC2Map")));
+
+//                .startGame(LocalMap.of(Paths.get("TorchesAIE.SC2Map")));
+                .startGame(BattlenetMap.of("Abyssal Reef LE"));
+
+//                .startGame(LocalMap.of(Paths.get("AbyssalReefAIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("AcropolisAIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("AutomatonAIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("EphemeronAIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("InterloperAIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("ThunderbirdAIE.SC2Map")));
+
+//                .startGame(LocalMap.of(Paths.get("SiteDelta512AIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("Oceanborn513AIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("HardLead512AIE.SC2Map")));
+//        .startGame(LocalMap.of(Paths.get("Equilibrium513AIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("Goldenaura513AIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("Gresvan513AIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("GresvanLE.SC2Map")));
+
+//                .startGame(LocalMap.of(Paths.get("SiteDelta512AIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("Oceanborn512V2AIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("HardLead512AIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("Equilibrium512AIE.SC2Map")));
+//                .startGame(LocalMap.of(Paths.get("Goldenaura512AIE.SC2Map")));
+
+//                .startGame(LocalMap.of(Paths.get("AncientCisternLE.SC2Map")));
 //                .startGame(LocalMap.of(Paths.get("DragonScalesAIE.SC2Map")));
 //                .startGame(LocalMap.of(Paths.get("GoldenauraAIE.SC2Map")));
 //                .startGame(LocalMap.of(Paths.get("GresvanAIE.SC2Map")));

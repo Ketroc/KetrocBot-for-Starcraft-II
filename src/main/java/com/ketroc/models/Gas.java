@@ -12,7 +12,6 @@ import com.ketroc.bots.Bot;
 import com.ketroc.geometry.*;
 import com.ketroc.strategies.Strategy;
 import com.ketroc.utils.*;
-import io.vertx.codegen.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -69,7 +68,7 @@ public class Gas {
 //                                    DebugHelper.drawBox(byNodePos, Color.YELLOW, 0.1f);
                                 });
                     }
-//                    Bot.DEBUG.sendDebug();
+//                    DebugHelper.sendDebug();
 //                    int souidf = 21384;
                 });
     }
@@ -136,12 +135,10 @@ public class Gas {
                 UnitUtils.getUnitsNearbyOfType(Alliance.ENEMY, UnitUtils.GAS_STRUCTURE_TYPES, nodePos, 1).isEmpty();
     }
 
-    @Nullable
     public UnitInPool getAndReleaseScv() {
         return getAndReleaseScv(scv -> true);
     }
 
-    @Nullable
     public UnitInPool getAndReleaseScv(Predicate<UnitInPool> scvFilter) {
         UnitInPool gasScv = scvs.stream()
                 .filter(scvFilter)

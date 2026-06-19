@@ -43,7 +43,7 @@ public class ScvTankSupporter extends Scv { //TODO: include thors
         }
 
         //remove ScvRepairer if no tanks exist, or on defense with all tanks full hp
-        List<TankOffense> tankList = UnitMicroList.getUnitSubList(TankOffense.class);
+        List<TankOffense> tankList = UnitMicroList.getUnitListBySubClass(TankOffense.class);
         if (tankList.isEmpty() ||
                 (!ArmyManager.doOffense && tankList.stream()
                         .noneMatch(tank -> UnitUtils.getHealthPercentage(tank.unit.unit()) < 99))) {
@@ -74,7 +74,7 @@ public class ScvTankSupporter extends Scv { //TODO: include thors
         }
 
         //set target to closest injured tank
-        List<TankOffense> tankList = UnitMicroList.getUnitSubList(TankOffense.class);
+        List<TankOffense> tankList = UnitMicroList.getUnitListBySubClass(TankOffense.class);
         TankOffense repairTank = tankList.stream()
                 .filter(tank -> UnitUtils.getHealthPercentage(tank.unit.unit()) < 99)
                 .min(Comparator.comparing(tank -> UnitUtils.getDistance(unit.unit(), tank.unit.unit())))
@@ -85,7 +85,7 @@ public class ScvTankSupporter extends Scv { //TODO: include thors
         }
 
         //if every tank is repaired, repair other ScvRepairers
-        List<UnitInPool> injuredRepairScvs = UnitMicroList.getUnitSubList(ScvTankSupporter.class)
+        List<UnitInPool> injuredRepairScvs = UnitMicroList.getUnitListBySubClass(ScvTankSupporter.class)
                 .stream()
                 .filter(scvRepairer -> !scvRepairer.equals(this) &&
                         UnitUtils.getHealthPercentage(scvRepairer.unit.unit()) < 100)
@@ -123,7 +123,7 @@ public class ScvTankSupporter extends Scv { //TODO: include thors
     }
 
     public static boolean contains(Tag targetTag) {
-        return UnitMicroList.getUnitSubList(ScvTankSupporter.class).stream()
+        return UnitMicroList.getUnitListBySubClass(ScvTankSupporter.class).stream()
                 .anyMatch(scvAttackTarget -> scvAttackTarget.targetUnit != null && scvAttackTarget.targetUnit.getTag().equals(targetTag));
     }
 

@@ -13,7 +13,6 @@ import java.util.List;
 public class MarineAllIn {
     public static int MIN_MARINES_TO_ATTACK = 18;
 
-    public static boolean doAttack;
     public static boolean isInitialBuildUp = true;
 
     public static void onGameStart() {
@@ -36,7 +35,7 @@ public class MarineAllIn {
     }
 
     public static boolean getDoOffense() {
-        List<MarineOffense> marineList = UnitMicroList.getUnitSubList(MarineOffense.class);
+        List<MarineOffense> marineList = UnitMicroList.getUnitListBySubClass(MarineOffense.class);
         if (ArmyManager.doOffense && marineList.size() < MIN_MARINES_TO_ATTACK) {
             Chat.chatWithoutSpam("Run away! Run away!", 30);
             return false;

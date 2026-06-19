@@ -137,7 +137,7 @@ public class GhostNuke extends Ghost {
 
     private static UnitInPool selectGhost(Point2d baseNukePos) {
         //at least 85 energy / not on front line or detected / nearest to nuke target
-        return UnitMicroList.getUnitSubList(Ghost.class).stream()
+        return UnitMicroList.getUnitListBySubClass(Ghost.class).stream()
                 .filter(ghost -> !(ghost instanceof GhostNuke))
                 .filter(ghost -> ghost.unit.unit().getEnergy().orElse(0f) > 85f - (ghost.isCloaked() ? 25 : 0))
                 .filter(Ghost::isSafe)

@@ -159,7 +159,7 @@ public class OverlordHunter {
     }
 
     private StructureFloater getBarracksFloater() {
-        return UnitMicroList.getUnitSubList(StructureFloater.class).stream()
+        return UnitMicroList.getUnitListBySubClass(StructureFloater.class).stream()
                 .filter(structure -> structure.unit.getTag().equals(barracks.getTag()))
                 .findFirst()
                 .orElse(null);

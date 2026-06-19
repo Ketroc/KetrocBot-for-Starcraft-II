@@ -177,6 +177,8 @@ public class EnemyMapping {
             case PROTOSS_TEMPEST:
                 return 2; //should be 4, but this is a hack to ignore tempests when only 1 of them
             case PROTOSS_PHOTON_CANNON:
+                return 6;
+            case PROTOSS_SHIELD_BATTERY:
                 return 5;
             case ZERG_ZERGLING:
                 return 1;

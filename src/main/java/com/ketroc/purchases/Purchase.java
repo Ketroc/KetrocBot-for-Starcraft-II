@@ -64,6 +64,22 @@ public interface Purchase {
         return isStructureQueued(unitType, null);
     }
 
+    static boolean isStructureQueued(Units unitType, Point2d pos) {
+        for (Purchase p : KetrocBot.purchaseQueue) {
+            if (p instanceof PurchaseStructure &&
+                    ((PurchaseStructure) p).getStructureType() == unitType &&
+                    (pos == null || ((PurchaseStructure) p).getPosition().distance(pos) < 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean isUnitQueued(Units unitType) {
+        return KetrocBot.purchaseQueue.stream()
+                .anyMatch(p -> p instanceof PurchaseUnit && ((PurchaseUnit) p).getUnitType() == unitType);
+    }
+
     static boolean isAddOnQueued(Unit structureUnit) {
         return KetrocBot.purchaseQueue.stream()
                 .filter(purchase -> purchase instanceof PurchaseStructureMorph)
@@ -77,17 +93,6 @@ public interface Purchase {
                 .filter(purchase -> purchase instanceof PurchaseStructureMorph)
                 .map(purchase -> (PurchaseStructureMorph)purchase)
                 .anyMatch(p -> p.getMorphOrAddOn() != addOnType);
-    }
-
-    static boolean isStructureQueued(Units unitType, Point2d pos) {
-        for (Purchase p : KetrocBot.purchaseQueue) {
-            if (p instanceof PurchaseStructure &&
-                    ((PurchaseStructure) p).getStructureType() == unitType &&
-                    (pos == null || ((PurchaseStructure) p).getPosition().distance(pos) < 1)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     static int numStructuresQueuedOfType(Units unitType) {

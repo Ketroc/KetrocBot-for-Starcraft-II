@@ -65,7 +65,7 @@ public class ScvTarget {
 //                    giveUp = true;
 //                }
 //                else
-                    if (targetUnit.unit().getBuildProgress() > 0.5) {
+                if (targetUnit.unit().getBuildProgress() > 0.5) {
                     numScvs = 12;
                 }
                 else {
@@ -82,7 +82,7 @@ public class ScvTarget {
     }
 
     public List<ScvAttackTarget> getScvList() {
-        return UnitMicroList.getUnitSubList(ScvAttackTarget.class).stream()
+        return UnitMicroList.getUnitListBySubClass(ScvAttackTarget.class).stream()
                 .filter(scvAttackTarget -> scvAttackTarget.targetUnit.getTag().equals(targetUnit.getTag()))
                 .collect(Collectors.toList());
     }

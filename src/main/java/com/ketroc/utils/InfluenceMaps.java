@@ -8,7 +8,8 @@ import com.ketroc.bots.Bot;
 import com.ketroc.geometry.Position;
 import com.ketroc.micro.Ghost;
 import com.ketroc.micro.GhostBasic;
-import io.vertx.codegen.annotations.Nullable;
+
+import java.util.Set;
 
 public class InfluenceMaps {
 
@@ -126,7 +127,6 @@ public class InfluenceMaps {
         return Math.round(coord*2);
     }
 
-    @Nullable
     public static Point2d getBestEmpPos(Unit ghost) {
         Point2d ghostPos = Position.toNearestHalfPoint(ghost.getPosition().toPoint2d());
         Point2d bestEmpPos = getHighestEmpValuePos(ghostPos, Ghost.EMP_RANGE + ghost.getRadius());
@@ -138,7 +138,6 @@ public class InfluenceMaps {
         return bestEmpPos;
     }
 
-    @Nullable
     public static Point2d getHighestEmpValuePos(Point2d centerPos, float range) { //note threshold must be met
         int centerX = toMapCoord(centerPos.getX());
         int centerY = toMapCoord(centerPos.getY());
@@ -178,7 +177,24 @@ public class InfluenceMaps {
                 }
             }
         }
-        Bot.DEBUG.sendDebug();
+        //DebugHelper.sendDebug();
+    }
+
+    public static void visualizeMap(Set<boolean[][]> maps, Color color) {
+        int xMin = InfluenceMaps.toMapCoord(PosConstants.MIN_X);
+        int xMax = InfluenceMaps.toMapCoord(PosConstants.MAX_X);
+        int yMin = InfluenceMaps.toMapCoord(PosConstants.MIN_Y);
+        int yMax = InfluenceMaps.toMapCoord(PosConstants.MAX_Y);
+        for (int x = xMin + 1; x <= xMax - 1; x++) {
+            for (int y = yMin + 1; y <= yMax - 1; y++) {
+                int finalX = x;
+                int finalY = y;
+                if (maps.stream().allMatch(map -> map[finalX][finalY])) {
+                    DebugHelper.drawBox(x / 2f, y / 2f, color, 0.25f);
+                }
+            }
+        }
+        //DebugHelper.sendDebug();
     }
 
     public static void visualizeMap(float[][] map, Color color) {
@@ -193,7 +209,7 @@ public class InfluenceMaps {
                 }
             }
         }
-        Bot.DEBUG.sendDebug();
+        DebugHelper.sendDebug();
     }
 
     public static void visualizeMap(int[][] map, Color color) {
@@ -208,6 +224,6 @@ public class InfluenceMaps {
                 }
             }
         }
-        Bot.DEBUG.sendDebug();
+        DebugHelper.sendDebug();
     }
 }

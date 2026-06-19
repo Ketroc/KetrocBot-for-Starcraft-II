@@ -12,7 +12,6 @@ import com.ketroc.gamestate.GameCache;
 import com.ketroc.bots.Bot;
 import com.ketroc.geometry.*;
 import com.ketroc.utils.*;
-import io.vertx.codegen.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -99,7 +98,7 @@ public class MineralPatch {
 //                                    DebugHelper.drawBox(byNodePos, Color.YELLOW, 0.1f);
                                 });
                     }
-//                    Bot.DEBUG.sendDebug();
+//                    DebugHelper.sendDebug();
 //                    int souidf = 21384;
                 });
     }
@@ -188,7 +187,6 @@ public class MineralPatch {
                 .get();
     }
 
-    @Nullable
     public UnitInPool getAndReleaseScv() { //get scv (prefer scv that is not carrying minerals or about to)
         UnitInPool scv = scvs.stream()
                 .filter(miningScv -> speedMineScv1 == null || !miningScv.getTag().equals(speedMineScv1.getTag()))

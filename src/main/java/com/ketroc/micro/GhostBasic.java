@@ -218,7 +218,7 @@ public class GhostBasic extends Ghost {
             return 200;
         }
 
-        int numEmpsReady = UnitMicroList.getUnitSubList(GhostBasic.class).stream()
+        int numEmpsReady = UnitMicroList.getUnitListBySubClass(GhostBasic.class).stream()
                 .mapToInt(ghost -> (int) (ghost.unit.unit().getEnergy().orElse(0f) / 75))
                 .sum();
         return (numEmpsReady > 4) ? 100 : 200;
